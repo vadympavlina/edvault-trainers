@@ -32,10 +32,10 @@ const clickDev = async id => { const A = await at(id); await p.mouse.click(A.x, 
 const links = () => T(() => window.NetworkTrainer.net.links.map(l => l.join('-')));
 async function checkAndWait() { await p.click('#checkBtn'); await p.waitForFunction(() => !document.getElementById('checkBtn')?.disabled || !document.getElementById('feedback').hidden); await p.waitForTimeout(100); }
 
-await step('головна: 5 розділів, 20 рівнів, відкритий лише перший', async () => {
+await step('головна: 5 розділів, 20 рівнів, перший рівень кожного розділу відкритий', async () => {
   assert.equal(await p.locator('.chapter').count(), 5);
   assert.equal(await p.locator('.lvl').count(), 20);
-  assert.equal(await p.locator('.lvl:not([disabled])').count(), 1);
+  assert.equal(await p.locator('.lvl:not([disabled])').count(), await p.locator('.chapter').count()); // перший рівень кожного розділу
 });
 
 await step('пам’ятка, потім кабель мишкою від ПК-1 до ПК-2 — і мережа працює з першої перевірки', async () => {

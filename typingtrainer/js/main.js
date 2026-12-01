@@ -47,7 +47,8 @@ const saveProgress = () => { try { localStorage.setItem(KEY, JSON.stringify(prog
 const lay = () => progress.layout;
 const levels = () => LEVELS[lay()];
 const best = id => progress.best[lay()][id];
-const unlocked = i => i === 0 || (best(levels()[i - 1].id)?.stars || 0) >= 1;
+// перший рівень кожного розділу відкритий одразу; далі рівні розділу йдуть по порядку (попередній — хоча б на 1 зірку)
+const unlocked = i => i === 0 || levels()[i].chapter !== levels()[i - 1].chapter || (best(levels()[i - 1].id)?.stars || 0) >= 1;
 const passed = () => levels().filter(l => (best(l.id)?.stars || 0) >= 1).length;
 const totalStars = () => levels().reduce((s, l) => s + (best(l.id)?.stars || 0), 0);
 // слабкі клавіші: найбільша частка помилок (за достатньої кількості натискань)

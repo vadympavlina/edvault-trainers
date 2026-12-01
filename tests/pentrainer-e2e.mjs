@@ -27,10 +27,10 @@ const open = async id => {
   await p.waitForSelector('#play:not([hidden])');
 };
 
-await step('головна: розділи й рівні, відкритий лише перший', async () => {
+await step('головна: розділи й рівні, перший рівень кожного розділу відкритий', async () => {
   assert.equal(await p.locator('.chapter').count(), 5);
   assert.ok(await p.locator('.lvl').count() >= 20);
-  assert.equal(await p.locator('.lvl:not([disabled])').count(), 1);
+  assert.equal(await p.locator('.lvl:not([disabled])').count(), await p.locator('.chapter').count()); // перший рівень кожного розділу
 });
 
 await step('відрізок двома кліками — три зірки, відкривається наступний рівень', async () => {
@@ -40,7 +40,7 @@ await step('відрізок двома кліками — три зірки, в
   assert.ok(r.acc >= 92, 'точність ' + r.acc); assert.equal(r.stars, 3);
   assert.equal(await p.isEnabled('#resNext'), true);
   await p.click('#resLevels');
-  assert.equal(await p.locator('.lvl:not([disabled])').count(), 2);
+  assert.equal(await p.locator('.lvl:not([disabled])').count(), (await p.locator('.chapter').count()) + 1);
 });
 
 await step('трикутник: клік у першу точку замикає контур', async () => {

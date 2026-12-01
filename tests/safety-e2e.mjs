@@ -35,10 +35,10 @@ async function playLevel() {
 }
 const open = i => p.evaluate(i => { const T = window.SafetyTrainer; T.LEVELS.slice(0, i).forEach(L => { T.progress.best[L.id] ||= { stars: 1, pct: 50 }; }); T.openLevel(i); }, i);
 
-await step('головна: 5 розділів, 20 рівнів, відкритий лише перший', async () => {
+await step('головна: 5 розділів, 20 рівнів, перший рівень кожного розділу відкритий', async () => {
   assert.equal(await p.locator('.chapter').count(), 5);
   assert.equal(await p.locator('.lvl').count(), 20);
-  assert.equal(await p.locator('.lvl:not([disabled])').count(), 1);
+  assert.equal(await p.locator('.lvl:not([disabled])').count(), await p.locator('.chapter').count()); // перший рівень кожного розділу
 });
 
 await step('рівень починається з пам’ятки, Enter — почати', async () => {

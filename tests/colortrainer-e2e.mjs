@@ -19,9 +19,9 @@ const fb = () => p.evaluate(() => ({ acc: parseInt(document.getElementById('fbAc
 // точна відповідь через повзунки: виставляємо колір зразка
 const answer = () => p.evaluate(() => { const T = window.ColorTrainer; T.setUser(T.round.targets[0]); });
 
-await step('головна: 7 розділів, відкритий лише перший рівень', async () => {
+await step('головна: 7 розділів, перший рівень кожного розділу відкритий', async () => {
   assert.equal(await p.locator('.chapter').count(), 7);
-  assert.equal(await p.locator('.lvl:not([disabled])').count(), 1);
+  assert.equal(await p.locator('.lvl:not([disabled])').count(), await p.locator('.chapter').count()); // перший рівень кожного розділу
   assert.match(await p.textContent('#continueBtn'), /Почати: рівень 1/);
 });
 

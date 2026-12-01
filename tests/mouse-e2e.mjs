@@ -22,10 +22,19 @@ async function emptySpot() {
   return { x: t.x < f.x + f.width / 2 ? f.x + f.width - 30 : f.x + 30, y: t.y < f.y + f.height / 2 ? f.y + f.height - 30 : f.y + 30 };
 }
 
-await step('головна: 6 розділів по 4 рівні, відкритий лише перший', async () => {
+await step('головна: 6 розділів по 4 рівні, перший рівень кожного розділу відкритий', async () => {
   assert.equal(await p.locator('.chapter').count(), 6);
   assert.equal(await p.locator('.lvl').count(), 24);
-  assert.equal(await p.locator('.lvl:not([disabled])').count(), 1);
+  assert.equal(await p.locator('.lvl:not([disabled])').count(), await p.locator('.chapter').count()); // перший рівень кожного розділу
+});
+
+await step('з кожного розділу можна почати з першого рівня, але не з середини', async () => {
+  assert.equal(await p.locator('.lvl[data-level="8"]').isDisabled(), false);
+  assert.equal(await p.locator('.lvl[data-level="9"]').isDisabled(), true);
+  await p.click('.lvl[data-level="8"]');
+  assert.equal(await p.isVisible('#startOv'), true);
+  await p.click('#backBtn');
+  await p.waitForSelector('#continueBtn');
 });
 
 await step('клацання: промах повз кульку рахується, Esc зупиняє гру', async () => {

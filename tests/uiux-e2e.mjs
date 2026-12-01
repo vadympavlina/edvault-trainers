@@ -28,10 +28,10 @@ async function solve() {
   else { await solveFix(); await p.click('#fixDone'); }
 }
 
-await step('головна: 5 розділів, 20 рівнів, відкритий лише перший', async () => {
+await step('головна: 5 розділів, 20 рівнів, перший рівень кожного розділу відкритий', async () => {
   assert.equal(await p.locator('.chapter').count(), 5);
   assert.equal(await p.locator('.lvl').count(), 20);
-  assert.equal(await p.locator('.lvl:not([disabled])').count(), 1);
+  assert.equal(await p.locator('.lvl:not([disabled])').count(), await p.locator('.chapter').count()); // перший рівень кожного розділу
 });
 
 await step('пам’ятка, потім правильний вибір варіанта — бал 1 і позначки на гіршому', async () => {

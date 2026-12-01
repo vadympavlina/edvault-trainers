@@ -83,7 +83,8 @@ if (!progress || typeof progress !== 'object') progress = {};
 progress = { name: progress.name || '', best: progress.best || {} };
 const saveProgress = () => { try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) { /* немає місця */ } };
 const best = id => progress.best[id];
-const unlocked = i => i === 0 || (best(LEVELS[i - 1].id)?.stars || 0) >= 1;
+// перший рівень кожного розділу відкритий одразу; далі рівні розділу йдуть по порядку (попередній — хоча б на 1 зірку)
+const unlocked = i => i === 0 || LEVELS[i].chapter !== LEVELS[i - 1].chapter || (best(LEVELS[i - 1].id)?.stars || 0) >= 1;
 const passed = () => LEVELS.filter(l => best(l.id)?.stars).length;
 const totalStars = () => LEVELS.reduce((s, l) => s + (best(l.id)?.stars || 0), 0);
 const avgAcc = () => { const b = LEVELS.map(l => best(l.id)).filter(Boolean); return b.length ? Math.round(b.reduce((s, x) => s + x.pct, 0) / b.length) : null; };

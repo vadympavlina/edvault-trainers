@@ -19,9 +19,9 @@ const typeAll = async (from = 0, delay = 0) => {
 };
 const run = () => p.evaluate(() => { const r = window.TypingTrainer.run; return { pos: r.pos, errors: r.errors, strokes: r.strokes, len: r.text.length }; });
 
-await step('головна: розділи, відкритий лише перший рівень, дві розкладки', async () => {
+await step('головна: розділи, перший рівень кожного розділу відкритий, дві розкладки', async () => {
   assert.equal(await p.locator('.chapter').count(), 5);
-  assert.equal(await p.locator('.lvl:not([disabled])').count(), 1);
+  assert.equal(await p.locator('.lvl:not([disabled])').count(), await p.locator('.chapter').count()); // перший рівень кожного розділу
   assert.equal(await p.locator('#layoutSeg button').count(), 2);
   assert.equal(await p.isVisible('#weak'), false, 'слабких клавіш ще немає');
 });

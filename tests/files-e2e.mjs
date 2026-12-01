@@ -19,10 +19,10 @@ const steps = () => p.evaluate(() => window.FilesTrainer.session.steps);
 const waitResult = () => p.waitForSelector('#result:not([hidden])', { timeout: 5000 });
 const litStars = () => p.locator('#resStars svg.on').count();
 
-await step('головна: 6 розділів по 4 рівні, відкритий лише перший', async () => {
+await step('головна: 6 розділів по 4 рівні, перший рівень кожного розділу відкритий', async () => {
   assert.equal(await p.locator('.chapter').count(), 6);
   assert.equal(await p.locator('.lvl').count(), 24);
-  assert.equal(await p.locator('.lvl:not([disabled])').count(), 1);
+  assert.equal(await p.locator('.lvl:not([disabled])').count(), await p.locator('.chapter').count()); // перший рівень кожного розділу
 });
 
 await step('подорож: подвійне клацання по папках, файл відкривається в переглядачі', async () => {

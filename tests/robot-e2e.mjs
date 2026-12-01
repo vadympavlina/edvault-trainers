@@ -14,9 +14,9 @@ const blocks = () => p.evaluate(() => JSON.stringify(window.RobotTrainer.program
 const open = i => p.evaluate(i => { const T = window.RobotTrainer; T.LEVELS.slice(0, i).forEach(L => { T.progress.best[L.id] ||= { stars: 1, blocks: 99 }; }); T.openLevel(i); }, i);
 const fast = () => p.fill('#speed', '5');
 
-await step('головна: 6 розділів, відкритий лише перший рівень', async () => {
+await step('головна: 6 розділів, перший рівень кожного розділу відкритий', async () => {
   assert.equal(await p.locator('.chapter').count(), 6);
-  assert.equal(await p.locator('.lvl:not([disabled])').count(), 1);
+  assert.equal(await p.locator('.lvl:not([disabled])').count(), await p.locator('.chapter').count()); // перший рівень кожного розділу
 });
 
 await step('рівень 1: кліками додаємо «Вперед», замало — помилка з поясненням', async () => {
