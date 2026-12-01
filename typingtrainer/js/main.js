@@ -1,5 +1,6 @@
 // Сліпий друк · Edvault — рівні, друк із підказками на клавіатурі, статистика, слабкі клавіші, результати для вчителя.
 import { ROWS, LAYOUTS, FINGERS, HOME_KEYS, keyFor, shiftFor, labelFor, normChar } from './layouts.js';
+import { addAttempt, cleanAttempts, reportImage as makeReport } from '../../shared/report.js';
 import { CHAPTERS, LEVELS, makeText, summary, starsFor, weakText } from './lessons.js';
 
 const $ = id => document.getElementById(id);
@@ -42,7 +43,7 @@ syncTheme();
 const KEY = 'edvault-typing';
 let progress = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } })();
 if (!progress || typeof progress !== 'object') progress = {};
-progress = { name: progress.name || '', layout: LAYOUTS[progress.layout] ? progress.layout : 'uk', kb: progress.kb !== false, best: { uk: {}, en: {}, ...(progress.best || {}) }, keys: { uk: {}, en: {}, ...(progress.keys || {}) } };
+progress = { name: progress.name || '', layout: LAYOUTS[progress.layout] ? progress.layout : 'uk', kb: progress.kb !== false, attempts: cleanAttempts(progress.attempts), best: { uk: {}, en: {}, ...(progress.best || {}) }, keys: { uk: {}, en: {}, ...(progress.keys || {}) } };
 const saveProgress = () => { try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) { /* немає місця */ } };
 const lay = () => progress.layout;
 const levels = () => LEVELS[lay()];
@@ -236,6 +237,7 @@ function finish() {
   if (run.index != null) {
     stars = starsFor(run.level.chapter, s.cpm, s.acc);
     prev = best(run.level.id);
+    addAttempt(progress, lay() + ':' + run.level.id, { stars, v: Math.round(s.acc), t: (run.t1 - run.t0) / 1000 });
     const better = !prev || stars > prev.stars || (stars === prev.stars && s.cpm * s.acc > prev.cpm * prev.acc);
     if (better) progress.best[lay()][run.level.id] = { cpm: s.cpm, acc: Math.round(s.acc), stars: Math.max(stars, prev?.stars || 0), at: Date.now() };
   }
@@ -307,7 +309,7 @@ $('report').addEventListener('click', e => { if (e.target.id === 'report' || e.t
 $('studentName').addEventListener('input', e => { progress.name = e.target.value; saveProgress(); });
 $('resetProgress').onclick = () => {
   if (!confirm('Скинути весь прогрес? Результати рівнів і статистику клавіш буде видалено.')) return;
-  progress.best = { uk: {}, en: {} }; progress.keys = { uk: {}, en: {} }; saveProgress(); $('report').hidden = true; renderHome(); toast('Прогрес скинуто');
+  progress.best = { uk: {}, en: {} }; progress.attempts = {}; progress.keys = { uk: {}, en: {} }; saveProgress(); $('report').hidden = true; renderHome(); toast('Прогрес скинуто');
 };
 $('downloadReport').onclick = async () => {
   const name = $('studentName').value.trim();
@@ -326,44 +328,7 @@ function starPath(x, cx, cy, r) {
 }
 // картинка: по розкладках — підсумок і таблиця рівнів (швидкість, точність, зірки), слабкі клавіші
 export async function reportImage(name) {
-  const W = 1200, PAD = 40, ROW = 34;
-  const used = Object.keys(LAYOUTS).filter(k => LEVELS[k].some(l => progress.best[k][l.id]));
-  const blocks = used.length ? used : [lay()];
-  const H = 170 + blocks.reduce((s, k) => s + 134 + Math.ceil(LEVELS[k].length / 2) * ROW, 0) + 50;
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d');
-  const font = (w, s, mono) => `${w} ${s}px ${mono ? 'JetBrains Mono, monospace' : 'Inter, system-ui, sans-serif'}`;
-  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#4F6BF4'; x.fillRect(0, 0, W, 8);
-  x.fillStyle = '#1a1d23'; x.font = font(800, 30); x.fillText('Сліпий друк — результати', PAD, 62);
-  x.font = font(600, 20); x.fillStyle = '#4b5563'; x.fillText(name, PAD, 98);
-  x.font = font(500, 15); x.fillStyle = '#9ca3af'; x.fillText(new Date().toLocaleString('uk-UA', { dateStyle: 'long', timeStyle: 'short' }), PAD, 124);
-  let y = 170;
-  for (const k of blocks) {
-    const ls = LEVELS[k], bs = ls.map(l => progress.best[k][l.id]).filter(Boolean);
-    x.fillStyle = '#1a1d23'; x.font = font(800, 20); x.fillText('Розкладка: ' + LAYOUTS[k].name, PAD, y);
-    const stats = [['Пройдено', `${bs.filter(b => b.stars).length} / ${ls.length}`], ['Найкраща швидкість', bs.length ? Math.max(...bs.map(b => b.cpm)) + ' зн/⁠хв' : '—'], ['Середня точність', bs.length ? Math.round(bs.reduce((s, b) => s + b.acc, 0) / bs.length) + '%' : '—']];
-    stats.forEach(([t, v], i) => { const bx = PAD + i * 250; x.fillStyle = '#9ca3af'; x.font = font(600, 13); x.fillText(t, bx, y + 30); x.fillStyle = '#1a1d23'; x.font = font(800, 22); x.fillText(v, bx, y + 58); });
-    const weak = weakKeys(k, 8);
-    x.fillStyle = '#9ca3af'; x.font = font(600, 13); x.fillText('Слабкі клавіші', PAD + 760, y + 30);
-    x.fillStyle = weak.length ? '#ef4444' : '#10b981'; x.font = font(700, 18, true);
-    x.fillText(weak.length ? weak.map(w => w.ch === '\'' ? '\'' : w.ch.toUpperCase()).join(' ') : 'немає', PAD + 760, y + 58);
-    y += 104;
-    const half = Math.ceil(ls.length / 2), colW = (W - PAD * 2) / 2;
-    ls.forEach((l, i) => {
-      const ox = PAD + Math.floor(i / half) * colW, oy = y + (i % half) * ROW, b = progress.best[k][l.id];
-      if (i % half % 2 === 0) { x.fillStyle = '#f7f8fa'; x.fillRect(ox - 8, oy - 22, colW - 20, ROW); }
-      x.fillStyle = '#9ca3af'; x.font = font(700, 12, true); x.fillText(String(i + 1).padStart(2, '0'), ox, oy);
-      x.fillStyle = '#1a1d23'; x.font = font(600, 15); x.fillText(l.name, ox + 30, oy);
-      if (b) {
-        for (let s = 0; s < 3; s++) { starPath(x, ox + 330 + s * 18, oy - 5, 7); x.fillStyle = s < b.stars ? '#f5b942' : '#e2e5ea'; x.fill(); }
-        x.fillStyle = '#1a1d23'; x.font = font(700, 14, true); x.fillText(`${b.cpm} зн/⁠хв · ${b.acc}%`, ox + 390, oy);
-      } else { x.fillStyle = '#b0b6c2'; x.font = font(500, 13); x.fillText('не пройдено', ox + 330, oy); }
-    });
-    y += half * ROW + 40;
-  }
-  x.fillStyle = '#9ca3af'; x.font = font(500, 13); x.fillText('Edvault · Сліпий друк', PAD, H - 20);
-  return new Promise(r => c.toBlob(r, 'image/png'));
+  return makeReport({ title: 'Сліпий друк', accent: '#4F6BF4', name, levels: levels(), chapters: CHAPTERS, attempts: id => progress.attempts[lay() + ':' + id], best, valueLabel: 'точність, %' });
 }
 
 /* ═════════ Старт ═════════ */

@@ -1,6 +1,7 @@
 // Гарячі клавіші · Edvault — пам’ятка, завдання «натисни комбінацію» й «вибери відповідь»,
 // живі макети документа, браузера й провідника, віртуальна клавіатура, прогрес і результати.
 import { CHAPTERS, LEVELS } from './levels.js';
+import { addAttempt, cleanAttempts, reportImage as makeReport } from '../../shared/report.js';
 import { parseCombo, matches, pressedKeys, isModifier, comboKeys, scorePress, starsFor } from './logic.js';
 
 const $ = id => document.getElementById(id);
@@ -85,7 +86,7 @@ syncTheme();
 const KEY = 'edvault-hotkeys';
 let progress = (() => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } })();
 if (!progress || typeof progress !== 'object') progress = {};
-progress = { name: progress.name || '', best: progress.best || {} };
+progress = { name: progress.name || '', attempts: cleanAttempts(progress.attempts), best: progress.best || {} };
 const saveProgress = () => { try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) { /* немає місця */ } };
 const best = id => progress.best[id];
 // перший рівень кожного розділу відкритий одразу; далі рівні розділу йдуть по порядку (попередній — хоча б на 1 зірку)
@@ -377,6 +378,7 @@ function complete() {
   const slow = level.par && spent > level.par;
   if (slow) stars = Math.min(stars, 2);
   const p = pct(avg), prev = best(level.id);
+  addAttempt(progress, level.id, { stars, v: p, t: level.par ? spent : null });
   if (!prev || stars > prev.stars || (stars === prev.stars && (p > prev.pct || (level.par && spent < (prev.time || Infinity))))) { progress.best[level.id] = { stars, pct: p, time: level.par ? Math.round(spent * 10) / 10 : undefined, at: Date.now() }; saveProgress(); }
   $('resStars').innerHTML = [0, 1, 2].map(i => icon('star', i < stars ? 'on' : '')).join('');
   $('resTitle').textContent = stars === 3 ? 'Руки пам’ятають!' : stars === 2 ? 'Добре!' : 'Рівень пройдено';
@@ -464,7 +466,7 @@ $('report').addEventListener('click', e => { if (e.target.id === 'report' || e.t
 $('studentName').addEventListener('input', e => { progress.name = e.target.value; saveProgress(); });
 $('resetProgress').onclick = () => {
   if (!confirm('Скинути весь прогрес? Усі зірки буде видалено.')) return;
-  progress.best = {}; saveProgress(); $('report').hidden = true; renderHome(); toast('Прогрес скинуто');
+  progress.best = {}; progress.attempts = {}; saveProgress(); $('report').hidden = true; renderHome(); toast('Прогрес скинуто');
 };
 $('downloadReport').onclick = async () => {
   const name = $('studentName').value.trim();
@@ -482,35 +484,7 @@ function starPath(x, cx, cy, r) {
   x.closePath();
 }
 export async function reportImage(name) {
-  const W = 1200, PAD = 40, HEAD = 190, ROW = 44;
-  const half = Math.ceil(LEVELS.length / 2);
-  const c = document.createElement('canvas'); c.width = W; c.height = HEAD + half * ROW + 60;
-  const x = c.getContext('2d');
-  const font = (w, s, mono) => `${w} ${s}px ${mono ? 'JetBrains Mono, monospace' : 'Inter, system-ui, sans-serif'}`;
-  x.fillStyle = '#fff'; x.fillRect(0, 0, W, c.height);
-  x.fillStyle = '#4F6BF4'; x.fillRect(0, 0, W, 8);
-  x.fillStyle = '#1a1d23'; x.font = font(800, 30); x.fillText('Гарячі клавіші — результати', PAD, 62);
-  x.font = font(600, 20); x.fillStyle = '#4b5563'; x.fillText(name, PAD, 98);
-  x.font = font(500, 15); x.fillStyle = '#9ca3af'; x.fillText(new Date().toLocaleString('uk-UA', { dateStyle: 'long', timeStyle: 'short' }), PAD, 124);
-  [['Пройдено', `${passed()} / ${LEVELS.length}`], ['Зірки', `${totalStars()} / ${LEVELS.length * 3}`], ['Комбінацій', String(learned())]].forEach(([k, v], i) => {
-    const bx = W - PAD - (3 - i) * 190;
-    x.fillStyle = '#f3f5f9'; x.beginPath(); x.roundRect(bx, 40, 176, 92, 14); x.fill();
-    x.fillStyle = '#9ca3af'; x.font = font(600, 13); x.fillText(k, bx + 16, 66);
-    x.fillStyle = '#1a1d23'; x.font = font(800, 30); x.fillText(v, bx + 16, 110);
-  });
-  const colW = (W - PAD * 2) / 2;
-  LEVELS.forEach((l, i) => {
-    const ox = PAD + Math.floor(i / half) * colW, oy = HEAD + (i % half) * ROW, b = best(l.id);
-    if (i % 2 === 0) { x.fillStyle = '#f7f8fa'; x.fillRect(ox - 8, oy - 28, colW - 20, ROW); }
-    x.fillStyle = '#9ca3af'; x.font = font(700, 13, true); x.fillText(String(i + 1).padStart(2, '0'), ox, oy);
-    x.fillStyle = '#1a1d23'; x.font = font(600, 16); x.fillText(l.name, ox + 34, oy);
-    if (b) {
-      for (let s = 0; s < 3; s++) { starPath(x, ox + 330 + s * 20, oy - 6, 8); x.fillStyle = s < b.stars ? '#f5b942' : '#e2e5ea'; x.fill(); }
-      x.fillStyle = '#1a1d23'; x.font = font(700, 14, true); x.fillText(b.time ? fmt(b.time) : `${b.pct}%`, ox + 400, oy);
-    } else { x.fillStyle = '#b0b6c2'; x.font = font(500, 14); x.fillText('не пройдено', ox + 330, oy); }
-  });
-  x.fillStyle = '#9ca3af'; x.font = font(500, 13); x.fillText('Edvault · Гарячі клавіші', PAD, c.height - 22);
-  return new Promise(r => c.toBlob(r, 'image/png'));
+  return makeReport({ title: 'Гарячі клавіші', accent: '#4F6BF4', name, levels: LEVELS, chapters: CHAPTERS, attempts: id => progress.attempts[id], best, valueLabel: 'точність, %' });
 }
 
 /* ═════════ Старт ═════════ */

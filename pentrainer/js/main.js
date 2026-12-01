@@ -1,5 +1,6 @@
 // Тренажер пера · Edvault — рівні, гра, оцінка, прогрес і результати для вчителя.
 import { CHAPTERS, LEVELS } from './levels.js';
+import { addAttempt, cleanAttempts, reportImage as makeReport } from '../../shared/report.js';
 import { parsePath, toPath, score, alignTo } from './geom.js';
 import { PenEditor } from './editor.js';
 import { planSteps, currentStep } from './steps.js';
@@ -46,7 +47,7 @@ syncTheme();
 
 /* ═════════ Прогрес ═════════ */
 const KEY = 'edvault-pentrainer';
-let progress = (() => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? { name: v.name || '', best: v.best || {} } : null; } catch (e) { return null; } })() || { name: '', best: {} };
+let progress = (() => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? { name: v.name || '', best: v.best || {}, attempts: cleanAttempts(v.attempts) } : null; } catch (e) { return null; } })() || { name: '', best: {}, attempts: {} };
 const saveProgress = () => { try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) { /* немає місця */ } };
 const best = id => progress.best[id];
 // перший рівень кожного розділу відкритий одразу; далі рівні розділу йдуть по порядку (попередній — хоча б на 1 зірку)
@@ -256,6 +257,7 @@ function check() {
   if (lvl.mode === 'copy') user = { anchors: alignTo(user.anchors, target.anchors, user.closed, target.closed), closed: user.closed };
   const r = score(target, user);
   const d = toPath(user.anchors, user.closed);
+  addAttempt(progress, lvl.id, { stars: r.stars, v: r.accuracy });
   const prev = best(lvl.id);
   const better = !prev || r.accuracy > prev.acc || (r.accuracy === prev.acc && r.used < prev.used) || r.stars > prev.stars;
   if (better) { progress.best[lvl.id] = { acc: r.accuracy, stars: Math.max(r.stars, prev?.stars || 0), used: r.used, ideal: r.ideal, d, at: Date.now() }; saveProgress(); }
@@ -317,7 +319,7 @@ $('report').addEventListener('click', e => { if (e.target.id === 'report' || e.t
 $('studentName').addEventListener('input', e => { progress.name = e.target.value; saveProgress(); });
 $('resetProgress').onclick = () => {
   if (!confirm('Скинути весь прогрес? Зірки й результати всіх рівнів буде видалено.')) return;
-  progress.best = {}; saveProgress(); $('report').hidden = true; renderHome(); toast('Прогрес скинуто');
+  progress.best = {}; progress.attempts = {}; saveProgress(); $('report').hidden = true; renderHome(); toast('Прогрес скинуто');
 };
 $('downloadReport').onclick = async () => {
   const name = $('studentName').value.trim();
@@ -337,50 +339,7 @@ function starPath(x, cx, cy, r) {
   x.closePath();
 }
 export async function reportImage(name) {
-  const W = 1200, COLS = 2, ROW = 104, PAD = 40, HEAD = 190;
-  const rows = Math.ceil(LEVELS.length / COLS);
-  const c = document.createElement('canvas');
-  c.width = W; c.height = HEAD + rows * ROW + 70;
-  const x = c.getContext('2d');
-  x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
-  x.fillStyle = '#4F6BF4'; x.fillRect(0, 0, W, 8);
-  const font = (w, s) => `${w} ${s}px Inter, system-ui, sans-serif`;
-  x.fillStyle = '#1a1d23'; x.font = font(800, 30); x.fillText('Тренажер пера — результати', PAD, 62);
-  x.font = font(600, 20); x.fillStyle = '#4b5563';
-  x.fillText(name, PAD, 98);
-  x.font = font(500, 15); x.fillStyle = '#9ca3af';
-  x.fillText(new Date().toLocaleString('uk-UA', { dateStyle: 'long', timeStyle: 'short' }), PAD, 124);
-  const accs = LEVELS.map(l => best(l.id)).filter(Boolean);
-  const avg = accs.length ? Math.round(accs.reduce((s, b) => s + b.acc, 0) / accs.length) : 0;
-  const sums = [['Пройдено', `${passed()} / ${LEVELS.length}`], ['Зірки', `${totalStars()} / ${LEVELS.length * 3}`], ['Середня точність', accs.length ? avg + '%' : '—']];
-  sums.forEach(([k, v], i) => {
-    const bx = W - PAD - (3 - i) * 190;
-    x.fillStyle = '#f3f5f9'; x.beginPath(); x.roundRect(bx, 40, 176, 92, 14); x.fill();
-    x.fillStyle = '#9ca3af'; x.font = font(600, 13); x.fillText(k, bx + 16, 66);
-    x.fillStyle = '#1a1d23'; x.font = font(800, 30); x.fillText(v, bx + 16, 110);
-  });
-  x.strokeStyle = '#e2e5ea'; x.lineWidth = 1; x.beginPath(); x.moveTo(PAD, HEAD - 22); x.lineTo(W - PAD, HEAD - 22); x.stroke();
-  const colW = (W - PAD * 2) / COLS;
-  LEVELS.forEach((l, i) => {
-    const col = Math.floor(i / rows), row = i % rows;
-    const ox = PAD + col * colW, oy = HEAD + row * ROW, b = best(l.id);
-    // мініатюра
-    x.save(); x.fillStyle = '#f7f8fa'; x.beginPath(); x.roundRect(ox, oy, 88, 88, 10); x.fill(); x.clip();
-    x.translate(ox, oy); x.scale(88 / 520, 88 / 520); x.translate(-40, -40);
-    x.lineJoin = 'round'; x.lineCap = 'round';
-    const tp = new Path2D(l.d); x.strokeStyle = '#c4cad6'; x.lineWidth = 14; x.stroke(tp);
-    if (b && b.d) { x.strokeStyle = '#4F6BF4'; x.lineWidth = 12; x.stroke(new Path2D(b.d)); }
-    x.restore();
-    x.fillStyle = '#9ca3af'; x.font = font(700, 13); x.fillText(String(i + 1).padStart(2, '0'), ox + 104, oy + 26);
-    x.fillStyle = '#1a1d23'; x.font = font(700, 17); x.fillText(l.name + (l.mode === 'copy' ? ' (за зразком)' : ''), ox + 132, oy + 26);
-    if (b) {
-      for (let s = 0; s < 3; s++) { starPath(x, ox + 114 + s * 24, oy + 56, 10); x.fillStyle = s < b.stars ? '#f5b942' : '#e2e5ea'; x.fill(); }
-      x.fillStyle = '#1a1d23'; x.font = font(800, 18); x.fillText(b.acc + '%', ox + 194, oy + 62);
-      x.fillStyle = '#6b7280'; x.font = font(500, 14); x.fillText(`точок ${b.used} / ${b.ideal}`, ox + 268, oy + 62);
-    } else { x.fillStyle = '#b0b6c2'; x.font = font(500, 15); x.fillText('не пройдено', ox + 104, oy + 62); }
-  });
-  x.fillStyle = '#9ca3af'; x.font = font(500, 13); x.fillText('Edvault · Тренажер пера', PAD, c.height - 26);
-  return new Promise(r => c.toBlob(r, 'image/png'));
+  return makeReport({ title: 'Тренажер пера', accent: '#4F6BF4', name, levels: LEVELS, chapters: CHAPTERS, attempts: id => progress.attempts[id], best, valueLabel: 'точність, %' });
 }
 
 /* ═════════ Старт ═════════ */

@@ -1,5 +1,6 @@
 // Колір на око · Edvault — рівні, керування кольором, раунди, оцінка, прогрес і результати для вчителя.
 import { CHAPTERS, LEVELS } from './levels.js';
+import { addAttempt, cleanAttempts, reportImage as makeReport } from '../../shared/report.js';
 import { hsbToRgb, rgbToHsb, toHex, css, rng, clamp } from './color.js';
 import { makeRound, scoreRound, lampsRgb, sectorHsb, SECTORS } from './round.js';
 
@@ -39,7 +40,7 @@ syncTheme();
 
 /* ═════════ Прогрес ═════════ */
 const KEY = 'edvault-coloreye';
-let progress = (() => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? { name: v.name || '', best: v.best || {} } : null; } catch (e) { return null; } })() || { name: '', best: {} };
+let progress = (() => { try { const v = JSON.parse(localStorage.getItem(KEY)); return v && typeof v === 'object' ? { name: v.name || '', best: v.best || {}, attempts: cleanAttempts(v.attempts) } : null; } catch (e) { return null; } })() || { name: '', best: {}, attempts: {} };
 const saveProgress = () => { try { localStorage.setItem(KEY, JSON.stringify(progress)); } catch (e) { /* немає місця */ } };
 const best = id => progress.best[id];
 // перший рівень кожного розділу відкритий одразу; далі рівні розділу йдуть по порядку (попередній — хоча б на 1 зірку)
@@ -345,6 +346,7 @@ function finishLevel() {
   const entry = { acc, stars: Math.max(stars, prev?.stars || 0), at: Date.now() };
   if (level.mode === 'order') { entry.ramp = results[0].ramp; entry.order = results[0].order; }
   else entry.pairs = results.map(r => r.pair);
+  addAttempt(progress, level.id, { stars, v: acc });
   if (!prev || acc > prev.acc || stars > prev.stars) { progress.best[level.id] = entry; saveProgress(); }
   $('resStars').innerHTML = [0, 1, 2].map(i => icon('star', i < stars ? 'on' : '')).join('');
   $('resAcc').textContent = acc;
@@ -402,7 +404,7 @@ $('report').addEventListener('click', e => { if (e.target.id === 'report' || e.t
 $('studentName').addEventListener('input', e => { progress.name = e.target.value; saveProgress(); });
 $('resetProgress').onclick = () => {
   if (!confirm('Скинути весь прогрес? Зірки й результати всіх рівнів буде видалено.')) return;
-  progress.best = {}; saveProgress(); $('report').hidden = true; renderHome(); toast('Прогрес скинуто');
+  progress.best = {}; progress.attempts = {}; saveProgress(); $('report').hidden = true; renderHome(); toast('Прогрес скинуто');
 };
 $('downloadReport').onclick = async () => {
   const name = $('studentName').value.trim();
@@ -420,44 +422,7 @@ function starPath(x, cx, cy, r) {
   x.closePath();
 }
 export async function reportImage(name) {
-  const W = 1200, COLS = 2, ROW = 84, PAD = 40, HEAD = 190;
-  const rows = Math.ceil(LEVELS.length / COLS);
-  const c = document.createElement('canvas');
-  c.width = W; c.height = HEAD + rows * ROW + 70;
-  const x = c.getContext('2d');
-  const font = (w, s) => `${w} ${s}px Inter, system-ui, sans-serif`;
-  x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
-  const g = x.createLinearGradient(0, 0, W, 0); ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'].forEach((col, i) => g.addColorStop(i / 4, col)); x.fillStyle = g; x.fillRect(0, 0, W, 8);
-  x.fillStyle = '#1a1d23'; x.font = font(800, 30); x.fillText('Колір на око — результати', PAD, 62);
-  x.font = font(600, 20); x.fillStyle = '#4b5563'; x.fillText(name, PAD, 98);
-  x.font = font(500, 15); x.fillStyle = '#9ca3af'; x.fillText(new Date().toLocaleString('uk-UA', { dateStyle: 'long', timeStyle: 'short' }), PAD, 124);
-  const accs = LEVELS.map(l => best(l.id)).filter(Boolean);
-  const avg = accs.length ? Math.round(accs.reduce((s, b) => s + b.acc, 0) / accs.length) : 0;
-  [['Пройдено', `${passed()} / ${LEVELS.length}`], ['Зірки', `${totalStars()} / ${LEVELS.length * 3}`], ['Середня точність', accs.length ? avg + '%' : '—']].forEach(([k, v], i) => {
-    const bx = W - PAD - (3 - i) * 190;
-    x.fillStyle = '#f3f5f9'; x.beginPath(); x.roundRect(bx, 40, 176, 92, 14); x.fill();
-    x.fillStyle = '#9ca3af'; x.font = font(600, 13); x.fillText(k, bx + 16, 66);
-    x.fillStyle = '#1a1d23'; x.font = font(800, 30); x.fillText(v, bx + 16, 110);
-  });
-  x.strokeStyle = '#e2e5ea'; x.beginPath(); x.moveTo(PAD, HEAD - 22); x.lineTo(W - PAD, HEAD - 22); x.stroke();
-  const colW = (W - PAD * 2) / COLS;
-  LEVELS.forEach((l, i) => {
-    const col = Math.floor(i / rows), row = i % rows, ox = PAD + col * colW, oy = HEAD + row * ROW, b = best(l.id);
-    // мініатюра: пари «зразок / ваш» або розставлені плитки
-    x.save(); x.beginPath(); x.roundRect(ox, oy, 120, 64, 10); x.clip();
-    x.fillStyle = '#f3f5f9'; x.fillRect(ox, oy, 120, 64);
-    if (b?.pairs) b.pairs.forEach((p, k) => { const w = 120 / b.pairs.length; x.fillStyle = p[0]; x.fillRect(ox + k * w, oy, w, 32); x.fillStyle = p[1]; x.fillRect(ox + k * w, oy + 32, w, 32); });
-    else if (b?.ramp) { const w = 120 / b.order.length; b.order.forEach((k, j) => { x.fillStyle = b.ramp[k]; x.fillRect(ox + j * w, oy, w + 1, 64); }); }
-    x.restore();
-    x.fillStyle = '#9ca3af'; x.font = font(700, 13); x.fillText(String(i + 1).padStart(2, '0'), ox + 136, oy + 22);
-    x.fillStyle = '#1a1d23'; x.font = font(700, 16); x.fillText(l.name, ox + 164, oy + 22);
-    if (b) {
-      for (let s = 0; s < 3; s++) { starPath(x, ox + 146 + s * 22, oy + 48, 9); x.fillStyle = s < b.stars ? '#f5b942' : '#e2e5ea'; x.fill(); }
-      x.fillStyle = '#1a1d23'; x.font = font(800, 17); x.fillText(b.acc + '%', ox + 222, oy + 54);
-    } else { x.fillStyle = '#b0b6c2'; x.font = font(500, 14); x.fillText('не пройдено', ox + 136, oy + 54); }
-  });
-  x.fillStyle = '#9ca3af'; x.font = font(500, 13); x.fillText('Edvault · Колір на око', PAD, c.height - 26);
-  return new Promise(r => c.toBlob(r, 'image/png'));
+  return makeReport({ title: 'Колір на око', accent: '#4F6BF4', name, levels: LEVELS, chapters: CHAPTERS, attempts: id => progress.attempts[id], best, valueLabel: 'точність, %' });
 }
 
 /* ═════════ Старт ═════════ */
