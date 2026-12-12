@@ -1708,3 +1708,20 @@ button,
     flex-shrink: 0;
   }
 }
+
+#quality {
+  max-width: 155px;
+  padding: 8px 7px;
+  border: 1px solid #7763bb66;
+  border-radius: 12px;
+  background: #f2efff;
+  color: #45347d;
+  font: 600 13px rubik, sans-serif;
+  cursor: pointer;
+}
+[data-theme='dark'] #quality { color: #eeeaff; background: #393052; }
+#world[data-quality='eco'] { filter: none; }
+@media (max-width: 550px) {
+  #quality { font-size: 12px; max-width: 126px; padding: 7px 3px; }
+  header .grow { min-width: 0; }
+}

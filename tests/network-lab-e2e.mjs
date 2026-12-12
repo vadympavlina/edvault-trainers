@@ -22,9 +22,16 @@ try {
   };
   const ready = () => p.waitForSelector('#focusHud.ready');
   const done = () => p.waitForSelector('#focusHud', { state: 'hidden' });
+  await p.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { value: 2 }));
   await p.goto(server.url + '/catalog');
   await p.locator('a[href="network-lab"]').click();
   await p.waitForSelector('#pin');
+  assert.equal(await p.getAttribute('#world', 'data-quality'), 'eco');
+  await p.selectOption('#quality', 'detail');
+  assert.equal(await p.getAttribute('#world', 'data-quality'), 'detail');
+  await p.selectOption('#quality', 'eco');
+  assert.equal(await p.getAttribute('#world', 'data-quality'), 'eco');
+  console.log('ok  automatic and manual graphics profiles');
   await shot('start');
   assert.equal(await p.locator('#room').isVisible(), true);
   console.log('ok  catalog and 3D');
@@ -70,6 +77,7 @@ try {
   await p.reload();
   await p.waitForSelector('#pin');
   await p.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await p.inputValue('#quality'), 'eco');
   await shot('phone');
   await p.click('#pin');
   await ready();

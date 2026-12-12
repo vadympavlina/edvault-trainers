@@ -1,3 +1,4 @@
+import { profile, pixelRatio } from './quality.js';
 import * as THREE from './three.module.min.js';
 const $ = (s) => document.querySelector(s),
   esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -472,6 +473,75 @@ const T = THREE,
   camera = new T.OrthographicCamera(-8, 8, 7, -7, 0.1, 150),
   ray = new T.Raycaster(),
   ground = new T.Plane(new T.Vector3(0, 1, 0), 0);
+const quality = $('#quality'),
+  qualityKey = 'edvault-networklab-quality';
+try {
+  const pref = localStorage.getItem(qualityKey);
+  if (['eco', 'detail'].includes(pref)) quality.value = pref;
+} catch {}
+let slow = false,
+  eco = profile(quality.value, navigator, slow) === 'eco';
+let motion = false,
+  settle,
+  probe = 0,
+  late = 0,
+  pendingPaint = 0;
+function configure() {
+  eco = profile(quality.value, navigator, slow) === 'eco';
+  W.dataset.quality = eco ? 'eco' : 'detail';
+  quality.options[0].textContent =
+    profile('auto', navigator, slow) === 'eco' ? 'Авто · легке' : 'Авто · деталі';
+  renderer.shadowMap.enabled = !eco;
+  renderer.shadowMap.needsUpdate = !eco;
+}
+quality.onchange = () => {
+  if (!teacher)
+    try {
+      localStorage.setItem(qualityKey, quality.value);
+    } catch {}
+  slow = false;
+  late = 0;
+  configure();
+  if (view === 'cube') compose();
+};
+// Keep pointer handling responsive and render only the last position in a frame.
+function settleMotion() {
+  clearTimeout(settle);
+  settle = setTimeout(() => {
+    const restore = motion && eco;
+    motion = false;
+    if (view !== 'cube' || closeUp || zoomFrame) return;
+    if (quality.value === 'auto' && slow && !eco && !drag && !gesture && !ghost) {
+      configure();
+      compose();
+    } else if (restore) paint();
+  }, 200);
+}
+function motionPaint() {
+  motion = true;
+  settleMotion();
+  if (!pendingPaint)
+    pendingPaint = requestAnimationFrame(() => {
+      pendingPaint = 0;
+      if (view === 'cube' && !closeUp) paint();
+    });
+}
+function drawScene() {
+  // Measure frame latency, not the interval between pointer events.
+  if (!probe && quality.value === 'auto' && !eco && (motion || zoomFrame || closeUp?.locked)) {
+    const start = performance.now();
+    probe = requestAnimationFrame(() => {
+      probe = 0;
+      if (document.hidden || quality.value !== 'auto' || eco) return;
+      late = performance.now() - start > 48 ? late + 1 : 0;
+      if (late >= 4) {
+        slow = true;
+        settleMotion();
+      }
+    });
+  }
+  renderer.render(scene, camera);
+}
 let renderer,
   webgl = true,
   angle,
@@ -485,14 +555,14 @@ try {
   renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
-    antialias: true,
-    powerPreference: 'high-performance',
+    antialias: !eco,
+    powerPreference: 'default',
   });
-  renderer.setPixelRatio(Math.min(innerWidth < 760 ? 1.5 : 2, devicePixelRatio));
-  renderer.shadowMap.enabled = true;
+  configure();
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
 } catch (e) {
+  quality.hidden = true;
   webgl = false;
 }
 scene.add(new T.HemisphereLight(0xfffaf4, 0xe2e9ff, 2.01));
@@ -500,7 +570,7 @@ const sun = new T.DirectionalLight(0xfff1df, 1.49);
 sun.position.set(-7, 12, 4);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 0.1, far: 40 });
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.bias = -0.00035;
 sun.shadow.normalBias = 0.02;
 sun.shadow.radius = 3;
@@ -509,6 +579,8 @@ const fill = new T.DirectionalLight(0xfff7ef, 0.78);
 fill.position.set(5, 7, -4);
 scene.add(fill);
 const cube = new T.BoxGeometry(),
+  simpleBall = new T.IcosahedronGeometry(1, 0),
+  simpleRound = new T.CylinderGeometry(1, 1, 1, 7),
   round = new T.CylinderGeometry(1, 1, 1, 16),
   ball = new T.SphereGeometry(1, 12, 10),
   mats = new Map(),
@@ -528,11 +600,17 @@ function resetCam() {
   zoom = 1;
 }
 function shape(g, geo, color, x, y, z, w, h, l, lit = true) {
-  const k = color + '-' + lit;
+  if (eco && geo === ball) geo = simpleBall;
+  if (eco && geo === round) geo = simpleRound;
+  const k = color + '-' + lit + '-' + eco;
   if (!mats.has(k))
     mats.set(
       k,
-      lit ? new T.MeshStandardMaterial({ color, roughness: 0.8 }) : new T.MeshBasicMaterial({ color }),
+      lit
+        ? eco
+          ? new T.MeshLambertMaterial({ color })
+          : new T.MeshStandardMaterial({ color, roughness: 0.8 })
+        : new T.MeshBasicMaterial({ color }),
     );
   let m = new T.Mesh(geo, mats.get(k));
   m.scale.set(w, h, l);
@@ -558,6 +636,7 @@ const geos = new Map(),
   surfaces = new Map(),
   plane = new T.PlaneGeometry();
 function soft(g, c, x, y, z, w, h, l, r = 0.04) {
+  if (eco) return box(g, c, x, y, z, w, h, l);
   r = Math.min(w / 2, h / 2, l / 2, r);
   const key = [w, h, l, r].join(',');
   if (!geos.has(key)) {
@@ -1098,11 +1177,12 @@ function roomModel() {
     }
     box(root, 0x34ffff, 0, -0.19, 6.163, 12, 0.055, 0.023, false);
     box(root, 0xfd45ff, 6.203, -0.19, 0.39, 0.023, 0.055, 11.23, false);
-    for (let a of [-1, 1]) {
-      const light = new T.PointLight(a === 1 ? 0xff1fca : 0x146bff, 23, 7);
-      light.position.set(a * 3, 3.44, -2.65);
-      root.add(light);
-    }
+    if (!eco)
+      for (let a of [-1, 1]) {
+        const light = new T.PointLight(a === 1 ? 0xff1fca : 0x146bff, 23, 7);
+        light.position.set(a * 3, 3.44, -2.65);
+        root.add(light);
+      }
   }
   soft(root, p === 2 ? wood : frame, -0.96, 2.73, -5.03, 4.06, 2.03, 0.15);
   decal(root, 'mural' + p, -0.96, 2.73, -4.947, 3.89, 1.87, (c) => mural(c, p));
@@ -1599,13 +1679,22 @@ function device3(d) {
       box(g, color, sign * wid, h, 0, 0.052, 0.034, dep * 2, false);
     }
   }
+  if (d.id !== -1) batchParts(g);
   centers[d.id] = new T.Vector3(x, high, z);
-  g.traverse((m) => {
-    if (m.isMesh) {
-      m.userData.id = d.id;
-      hits.push(m);
-    }
-  });
+  if (d.id !== -1) {
+    // Reject whole devices before testing their small sockets and surfaces.
+    hits.push({ id: d.id, group: g, bounds: new T.Box3().setFromObject(g) });
+  }
+}
+function deviceHit() {
+  let nearest;
+  for (const entry of hits) {
+    if (!entry.group.visible || !ray.ray.intersectsBox(entry.bounds)) continue;
+    const hit = ray.intersectObject(entry.group, true)[0];
+    if (hit && (!nearest || hit.distance < nearest.distance))
+      nearest = { id: entry.id, distance: hit.distance };
+  }
+  return nearest;
 }
 function wire(points, col, highlight = false) {
   let path = new T.CurvePath(),
@@ -1625,9 +1714,9 @@ function wire(points, col, highlight = false) {
   path.add(new T.LineCurve3(from, p.at(-1)));
   const tube = new T.TubeGeometry(
     path,
-    Math.max(20, Math.ceil(path.getLength() * 18)),
+    Math.max(20, path.curves.length * 3, Math.ceil(path.getLength() * (eco ? 8 : 18))),
     highlight ? 0.043 : 0.024,
-    7,
+    eco ? 5 : 7,
     false,
   );
   tube.userData.tmp = true;
@@ -2032,9 +2121,7 @@ function wallPreview(e, commit = false) {
     render();
     return;
   }
-  const keep = hits.length;
   device3({ ...next, id: -1, n: d?.n || 1, up: 0 });
-  hits.length = keep;
   const mesh = models[-1];
   delete models[-1];
   if (d) models[d.id].visible = false;
@@ -2044,7 +2131,7 @@ function wallPreview(e, commit = false) {
   mesh.add(mark);
   ghost = { mesh, wall: true };
   canvas.style.cursor = valid ? 'crosshair' : 'not-allowed';
-  paint();
+  motionPaint();
 }
 function deskBlocks() {
   const list = [];
@@ -2403,7 +2490,7 @@ function routeSpot(e, commit) {
   marker.children.forEach((m) => (m.renderOrder = 16));
   marker.visible = !!pt;
   if (!pt) {
-    paint();
+    motionPaint();
     if (commit) message('Оберіть місце всередині кімнати.');
     return;
   }
@@ -2413,7 +2500,7 @@ function routeSpot(e, commit) {
   marker.position.set(...surfacePoint(pt));
   marker.children[0].material = valid ? pins[1] : pins[0];
   canvas.style.cursor = valid ? 'crosshair' : 'not-allowed';
-  if (!commit) return paint();
+  if (!commit) return motionPaint();
   if (!valid) return message('Тут перешкода. Виберіть вільну ділянку стіни або підлоги.');
   if (laying.via.length >= 24) return message('Уже є 24 точки. Видаліть зайву або завершіть маршрут.');
   if (JSON.stringify(laying.via.at(-1)) !== JSON.stringify(pt)) laying.via.push(pt);
@@ -2456,8 +2543,18 @@ function controls() {
   const counter = $('#zoomPct');
   if (counter) counter.textContent = Math.round(zoom * 100) + '%';
 }
+let shell, shellKey;
 function compose() {
   if (!webgl) return;
+  // Furniture yields to moved devices and manual floor routes, not port selection.
+  const key = JSON.stringify([
+    project.place,
+    eco,
+    !!clearView(),
+    nodes().map((d) => [d.t, d.c, d.r, d.x, d.z, d.mount, d.height, d.side, d.turn, d.via]),
+  ]);
+  if (shell && key === shellKey) shell.removeFromParent();
+  else shell = null;
   if (root) {
     root.traverse((m) => {
       if (m.isInstancedMesh) m.dispose();
@@ -2473,8 +2570,17 @@ function compose() {
   root = group(scene);
   hits = [];
   centers = {};
-  roomModel();
-  batchRoom();
+  if (!shell) {
+    const content = root;
+    root = shell = group(content);
+    roomModel();
+    batchParts(shell);
+    shellKey = key;
+    root = content;
+  } else {
+    shell.visible = true;
+    root.add(shell);
+  }
   drawGrid();
   drawDucts();
   if (!clearView()) nodes().forEach(wiring);
@@ -2488,6 +2594,15 @@ function compose() {
 function aim(at, a, t, size) {
   const w = W.clientWidth,
     h = W.clientHeight;
+  const ratio = pixelRatio(
+    w,
+    h,
+    devicePixelRatio,
+    eco,
+    !!closeUp && closeUp.progress === 1,
+    motion || !!zoomFrame,
+  );
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
   if (
     canvas.width !== Math.floor(w * renderer.getPixelRatio()) ||
     canvas.height !== Math.floor(h * renderer.getPixelRatio())
@@ -2516,19 +2631,22 @@ function paint() {
     return;
   }
   aim(orbit, angle, tilt, defaultSize() / zoom);
-  renderer.render(scene, camera);
+  drawScene();
   const counter = $('#zoomPct');
   if (counter) counter.textContent = Math.round(zoom * 100) + '%';
   moveChoices();
   const quick = tool === 'cable';
+  if ((source && choices.children.length) || (!quick && tool) || ghost || laying || ductMode) {
+    $('#pin').hidden = true;
+    return;
+  }
   let d = quick
       ? source
         ? targetsFrom(get(source))[0]
         : diagnostics().broken.find((x) => optionsFor(x).length)
       : get(source || selected) || diagnostics().broken[0],
     pin = $('#pin');
-  pin.hidden =
-    (source && choices.children.length > 0) || !d || (!quick && !!tool) || !!ghost || !!laying || !!ductMode;
+  pin.hidden = !d;
   if (!pin.hidden && centers[d.id]) {
     const pos = centers[d.id].clone().project(camera);
     pin.hidden = Math.abs(pos.x) > 0.92 || Math.abs(pos.y) > 0.9;
@@ -2552,9 +2670,13 @@ function atFloor(pt) {
 }
 function cast(e) {
   ray.setFromCamera(viewPoint(e), camera);
-  return ray.intersectObjects(hits, false)[0]?.object.userData.id;
+  return deviceHit()?.id;
 }
 function stopZoom() {
+  if (zoomFrame) {
+    motion = true;
+    settleMotion();
+  }
   cancelAnimationFrame(zoomFrame);
   zoomFrame = 0;
   zoomGoal = zoom;
@@ -2564,9 +2686,13 @@ function magnify(factor, pt) {
   zoomGoal = clamp(zoomGoal * factor, 0.68, 6);
   zoomAnchor = pt;
   if (zoomFrame) return;
-  const frame = () => {
+  // Time-based easing keeps zoom from trailing the wheel on a slow GPU.
+  let last = performance.now();
+  const frame = (now) => {
     const before = atFloor(zoomAnchor);
-    zoom += 0.32 * (zoomGoal - zoom);
+    const elapsed = Math.max(8, now - last);
+    last = now;
+    zoom += (1 - Math.exp(-elapsed / (eco ? 27 : 43))) * (zoomGoal - zoom);
     if (Math.abs(zoomGoal - zoom) < 0.008) zoom = zoomGoal;
     aim(orbit, angle, tilt, defaultSize() / zoom);
     if (before) orbit.add(before.sub(atFloor(zoomAnchor)));
@@ -2574,6 +2700,10 @@ function magnify(factor, pt) {
     orbit.z = clamp(orbit.z, -7, 7);
     paint();
     zoomFrame = zoom === zoomGoal ? 0 : requestAnimationFrame(frame);
+    if (!zoomFrame) {
+      motion = true;
+      settleMotion();
+    }
   };
   zoomFrame = requestAnimationFrame(frame);
 }
@@ -2593,6 +2723,8 @@ function cameraButton(a) {
   cancelAnimationFrame(turnFrame);
   function spin(t) {
     let k = clamp((t - time) / 260, 0, 1);
+    motion = true;
+    settleMotion();
     angle = from + (to - from) * (1 - (1 - k) ** 3);
     paint();
     if (k < 1) turnFrame = requestAnimationFrame(spin);
@@ -2702,7 +2834,7 @@ function drawZoom(k) {
   let look = orbit.clone().lerp(f.center, k);
   look.y -= ((k * size) / w) * clamp(h * 0.063, 12, 38);
   aim(look, angle + k * f.delta, tilt + (0.075 - tilt) * k, size);
-  renderer.render(scene, camera);
+  drawScene();
   if (k === 1) {
     hud.querySelectorAll('.jackHit').forEach((b, j) => {
       const pt = new T.Vector3(...jack(d, f.list[j].i)).project(camera);
@@ -2752,6 +2884,7 @@ function fly(goal, done) {
     W.classList.remove('macro');
     if (done) done();
     else paint();
+    if (slow && !eco) settleMotion();
   }
   flight = requestAnimationFrame(frame);
 }
@@ -2780,9 +2913,7 @@ function previewAt(x, z) {
     delete copy.mount;
     delete copy.side;
     delete copy.height;
-    const keep = hits.length;
     device3(copy);
-    hits.length = keep;
     let mesh = models[-1];
     delete models[-1];
     if (d) models[d.id].visible = false;
@@ -2799,14 +2930,14 @@ function previewAt(x, z) {
   ghost.valid = fits({ ...ghost.copy, id, ...pos, turn });
   ghost.mark.material = markers[ghost.valid ? 0 : 1];
   canvas.style.cursor = ghost.valid ? 'grabbing' : 'not-allowed';
-  paint();
+  motionPaint();
 }
 function clearPreview() {
   if (!ghost) return;
   root.remove(ghost.mesh);
   ghost = null;
   Object.values(models).forEach((m) => (m.visible = true));
-  paint();
+  motionPaint();
 }
 const touches = new Map();
 let gesture = null;
@@ -2857,7 +2988,7 @@ canvas.onpointermove = (e) => {
     aim(orbit, angle, tilt, defaultSize() / zoom);
     orbit.add(before.sub(atFloor(next.pt)));
     gesture = next;
-    paint();
+    motionPaint();
     return;
   }
   if (!drag) {
@@ -2871,7 +3002,8 @@ canvas.onpointermove = (e) => {
       return;
     }
     if (laying && !panMode) return routeSpot(e, false);
-    if (!tool && !panMode && !cast(e) && wirePick(e)) {
+    const hovered = panMode ? null : cast(e);
+    if (!tool && !panMode && !hovered && wirePick(e)) {
       canvas.style.cursor = 'grab';
       return;
     }
@@ -2885,7 +3017,7 @@ canvas.onpointermove = (e) => {
       if (p) previewAt(p.x, p.z);
       return;
     }
-    canvas.style.cursor = panMode ? 'grab' : cast(e) ? 'pointer' : tool ? 'crosshair' : 'grab';
+    canvas.style.cursor = panMode ? 'grab' : hovered ? 'pointer' : tool ? 'crosshair' : 'grab';
     return;
   }
   const dx = e.clientX - drag.x,
@@ -2895,7 +3027,8 @@ canvas.onpointermove = (e) => {
   const p = atFloor(pt);
   if (drag.pan) {
     orbit.add(drag.p.clone().sub(p));
-    paint();
+    aim(orbit, angle, tilt, defaultSize() / zoom);
+    motionPaint();
     return;
   }
   if (drag.wire) {
@@ -2922,7 +3055,7 @@ canvas.onpointermove = (e) => {
   }
   angle = clamp(drag.a - dx * 0.009, -0.27, 1.3);
   tilt = clamp(drag.t + dy * 0.009, 0.28, 1.45);
-  paint();
+  motionPaint();
 };
 canvas.onpointerleave = () => {
   hideDuctGhost();
@@ -2942,6 +3075,7 @@ canvas.onpointercancel = () => {
 };
 canvas.onpointerup = (e) => {
   touches.delete(e.pointerId);
+  if (motion || (slow && !eco)) settleMotion();
   if (gesture) {
     if (!touches.size) gesture = null;
     return;
@@ -3186,7 +3320,7 @@ function castDuct(e) {
   ray.setFromCamera(viewPoint(e), camera);
   const m = ray.intersectObjects(ductHits, false)[0];
   if (!m) return;
-  const hit = ray.intersectObjects(hits, false)[0];
+  const hit = deviceHit();
   if (!hit || hit.distance > m.distance) return m.object.userData.duct;
 }
 function hideDuctGhost() {
@@ -3206,7 +3340,7 @@ function plotDuct(e, commit) {
   }
   if (!pt) {
     if (commit) message('Виберіть стіну або місце біля плінтуса.');
-    return paint();
+    return motionPaint();
   }
   const problem =
     list.length >= 24
@@ -3219,11 +3353,11 @@ function plotDuct(e, commit) {
     if (last) drawRun(ductGhost, [last, pt], problem ? 'bad' : 'preview');
     shape(ductGhost, ball, problem ? 0xff504c : 0x2ee7a4, ...fold(pt), 0.115, 0.115, 0.115, false);
     canvas.style.cursor = problem ? 'not-allowed' : 'crosshair';
-    return paint();
+    return motionPaint();
   }
   if (problem) {
     message(problem);
-    return paint();
+    return motionPaint();
   }
   list.push(pt);
   render();
@@ -3529,7 +3663,7 @@ function redrawWire() {
       if (item.geometry?.userData.tmp) item.geometry.dispose();
     }
   wiring(get(id));
-  paint();
+  motionPaint();
 }
 function bendWire(e, grab, finish = false) {
   if (!laying || grab.id !== laying.id) return;
@@ -4230,6 +4364,7 @@ function render() {
   canvas.hidden = view !== 'cube';
   $('#flat').hidden = view === 'cube';
   $('#pin').hidden = true;
+  quality.hidden = !webgl || view !== 'cube';
   if (view === 'cube') compose();
   else flat();
   if (ductMode) ductPanel();
@@ -4585,7 +4720,7 @@ document.onclick = (e) => {
     });
 };
 document.onkeydown = (e) => {
-  if (modal.open) return;
+  if (modal.open || e.target === quality) return;
   if (e.key === 'Enter' && e.target.closest?.('button, a')) return;
   if (ductMode?.drawing && ['Enter', 'Backspace'].includes(e.key)) {
     e.preventDefault();
@@ -4673,27 +4808,38 @@ function moveChoices() {
     b.style.setProperty('--lead', y - top - 4 + 'px');
   }
 }
-// The room shell and furniture never handle picking. Batch only opaque, identical static parts.
-function batchRoom() {
+// Batch within a single object so moving equipment and isolating a device still work.
+const batchInk = new T.MeshBasicMaterial(),
+  batchLit = new T.MeshStandardMaterial({ roughness: 0.8 }),
+  batchLight = new T.MeshLambertMaterial();
+function batchParts(parent) {
   const batches = new Map();
-  root.updateMatrixWorld(true);
-  root.traverse((m) => {
-    if (!m.isMesh || m.material.transparent || m.material.map) return;
-    const k = [m.geometry.id, m.material.id, m.castShadow, m.receiveShadow].join('/');
-    if (!batches.has(k)) batches.set(k, []);
-    batches.get(k).push(m);
-  });
-  for (const group of batches.values()) {
-    if (group.length < 4) continue;
-    const sample = group[0],
-      batch = new T.InstancedMesh(sample.geometry, sample.material, group.length);
+  parent.updateWorldMatrix(true, true);
+  const inverse = parent.matrixWorld.clone().invert();
+  function collect(m) {
+    if (m.name === 'pending') return;
+    if (m.isMesh && !m.material.transparent && !m.material.map) {
+      const k = [m.geometry.id, m.material.type, m.castShadow, m.receiveShadow].join('/');
+      if (!batches.has(k)) batches.set(k, []);
+      batches.get(k).push(m);
+    }
+    m.children.forEach(collect);
+  }
+  collect(parent);
+  for (const parts of batches.values()) {
+    if (parts.length < 3) continue;
+    const sample = parts[0];
+    const mat = sample.material.isMeshBasicMaterial ? batchInk : eco ? batchLight : batchLit;
+    const batch = new T.InstancedMesh(sample.geometry, mat, parts.length);
     batch.castShadow = sample.castShadow;
     batch.receiveShadow = sample.receiveShadow;
-    group.forEach((m, i) => {
-      batch.setMatrixAt(i, m.matrixWorld);
+    const local = new T.Matrix4();
+    parts.forEach((m, i) => {
+      batch.setMatrixAt(i, local.multiplyMatrices(inverse, m.matrixWorld));
+      batch.setColorAt(i, m.material.color);
       m.removeFromParent();
     });
-    root.add(batch);
+    parent.add(batch);
   }
 }
 const themeMedia = matchMedia('(prefers-color-scheme: dark)');
