@@ -164,6 +164,85 @@ try {
   assert.match(await p.innerText('dialog'), /Каса 01 · вхід вільний/);
   await click('dismiss');
   console.log('ok  legacy café and new register placement');
+  const extras = [
+    ['board', 'projector'],
+    ['console', 'server'],
+    ['kiosk', 'orders'],
+    ['tv', 'nas'],
+    ['phone', 'cabinet'],
+  ];
+  const saveLab = async () => {
+    await click('save');
+    const saved = p.waitForEvent('download');
+    await click('download');
+    return JSON.parse(await readFile(await (await saved).path(), 'utf8'));
+  };
+  const openLab = async (data) => {
+    await p.setInputFiles('#file', {
+      name: 'equipment.edvault',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(data)),
+    });
+    await p.waitForSelector('#message:has-text("Проєкт відкрито")');
+  };
+  await p.setViewportSize({ width: 1280, height: 800 });
+  for (const [room, pair] of extras.entries()) {
+    await click('rooms');
+    await click('pick:' + room);
+    await click('new:' + room + ':0');
+    assert.ok(await p.locator('#tools').evaluate((el) => el.scrollHeight <= el.clientHeight + 1));
+    const example = await saveLab();
+    // Repair the sample's missing cable so that only the added devices need attention.
+    const broken = example.devices.find((d) => !d.up && d.t !== 'isp');
+    Object.assign(broken, { up: 4, port: 16, inPort: 0 });
+    await openLab(example);
+    for (const t of extras.flat())
+      assert.equal(await p.locator('[data-tool="' + t + '"]').count(), Number(pair.includes(t)));
+    await click('view:grid');
+    for (const [i, t] of pair.entries()) {
+      await p.click('[data-tool="' + t + '"]');
+      const spot = await p.locator('#flat>svg').evaluate((svg, i) => {
+        const pt = new DOMPoint(i ? 500 : 250, 490).matrixTransform(svg.getScreenCTM());
+        return { x: pt.x, y: pt.y };
+      }, i);
+      await p.mouse.click(spot.x, spot.y);
+      await p.waitForSelector('#flat .node[data-id="' + (example.devices.length + 1 + i) + '"]');
+    }
+    await click('view:cube');
+    await click('check');
+    assert.equal(await p.locator('dialog [data-id]').count(), 2);
+    await click('dismiss');
+    for (const [i, t] of pair.entries()) {
+      const id = example.devices.length + 1 + i;
+      const dual = ['server', 'nas', 'cabinet'].includes(t);
+      await click('check');
+      await p.click('dialog [data-id="' + id + '"]');
+      await ready();
+      assert.equal(await p.locator('#focusHud .jackHit').count(), dual ? 2 : 1);
+      await shot('jack-' + t);
+      await click('plug:' + id + ':' + Number(dual));
+      await done();
+      await p.click('#linkChoices [data-id="3"]');
+      await ready();
+      await click('plug:3:' + (2 + i));
+      await done();
+    }
+    const result = await saveLab();
+    assert.deepEqual(
+      result.devices.slice(-2).map((d) => d.t),
+      pair,
+    );
+    assert.deepEqual(
+      result.devices.slice(-2).map((d) => d.inPort),
+      [0, Number(['server', 'nas', 'cabinet'].includes(pair[1]))],
+    );
+    await openLab(result);
+    await shot('extra-' + room);
+    await click('check');
+    assert.match(await p.innerText('dialog'), /Мережа працює/);
+    await click('dismiss');
+    console.log('ok ', pair);
+  }
   assert.deepEqual(errors, []);
 } finally {
   if (errors.length) console.error(errors.slice(0, 3));
