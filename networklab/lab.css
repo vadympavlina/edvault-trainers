@@ -1690,3 +1690,21 @@ button,
     animation: none !important;
   }
 }
+
+/* Keep the cable tools in reach as room-specific devices fill the palette. */
+@media (min-width: 761px) {
+  #tools .tool {
+    height: clamp(44px, calc((100dvh - 130px) / var(--tool-count)), 79px);
+    min-height: 0;
+    padding: 2px 0;
+    margin: 0;
+    line-height: 1.1;
+  }
+  #tools .tool svg {
+    min-height: 0;
+    flex-shrink: 1;
+  }
+  .status b, .state {
+    flex-shrink: 0;
+  }
+}

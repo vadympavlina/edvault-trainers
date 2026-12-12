@@ -5,7 +5,7 @@ const scenarios = [
   [
     '',
     'Клас інформатики',
-    'Учнівські комп’ютери й спільний принтер під’єднують до комутатора. Через роутер клас отримує доступ до інтернету.',
+    'До комутатора під’єднують учнівські ПК і принтер. Для уроків можна додати інтерактивну дошку й проєктор.',
     9,
     1,
     0,
@@ -14,7 +14,7 @@ const scenarios = [
   [
     '',
     'Кіберспортивний клуб',
-    'Ігрові ПК під’єднують кабелями до комутатора для стабільного зв’язку. Роутер забезпечує доступ до інтернету й Wi-Fi.',
+    'Ігрові ПК під’єднують кабелями до комутатора. Для спільної гри можна додати консоль і сервер.',
     12,
     0,
     1,
@@ -23,7 +23,7 @@ const scenarios = [
   [
     '',
     'Кав’ярня',
-    'Каси й принтер під’єднують до мережі. Для оплати карткою можна додати платіжний термінал, а для гостей — Wi-Fi.',
+    'Каси й принтер працюють у мережі. Для гостей можна додати платіжний термінал, кіоск і екран замовлень.',
     2,
     1,
     1,
@@ -32,7 +32,7 @@ const scenarios = [
   [
     '',
     'Домашній офіс',
-    'Роутер роздає Wi-Fi вдома. До нього під’єднують робочі комп’ютери та принтер.',
+    'Роутер об’єднує комп’ютери й принтер. До мережі можна додати Smart TV і сховище NAS для файлів.',
     2,
     1,
     1,
@@ -41,13 +41,127 @@ const scenarios = [
   [
     '',
     'ІТ-компанія',
-    'Комутатор об’єднує комп’ютери працівників і мережеві принтери. Роутер з’єднує офісну мережу з інтернетом.',
+    'До комутатора під’єднують офісні ПК та принтери. Для роботи можна додати IP-телефон і шафу із сервером.',
     8,
     2,
     0,
     0xb5cefa,
   ],
 ];
+// Each room has two optional network endpoints. Coordinates match the rear LAN panel.
+const equipment = {
+  board: {
+    room: 0,
+    title: 'Інтерактивна дошка',
+    short: 'Дошка',
+    tip: 'Показує навчальні матеріали з мережі.',
+    color: '#51d5b4',
+    jack: [0, 1.43, -0.403],
+    height: 2.55,
+    floor: true,
+    icon: '<rect x="3" y="4" width="50" height="30" rx="3"/><path d="M16 34v8m24-8v8M11 42h10m14 0h10M12 23l8-8 6 6 10-10M33 26h10" fill="none"/>',
+  },
+  projector: {
+    room: 0,
+    title: 'Мережевий проєктор',
+    short: 'Проєктор',
+    tip: 'Отримує презентації від комп’ютера через мережу.',
+    color: '#a3c7fa',
+    jack: [0, 1.24, -0.408],
+    height: 1.67,
+    icon: '<rect x="4" y="11" width="48" height="25" rx="6"/><circle cx="38" cy="23" r="9" fill="#354573"/><circle cx="36" cy="21" r="4" fill="#91faff"/><path d="M10 20h13m-13 6h13M12 36v4m32-4v4"/>',
+  },
+  console: {
+    room: 1,
+    title: 'Ігрова консоль',
+    short: 'Консоль',
+    tip: 'Підключається до ігрових сесій у мережі.',
+    color: '#c2acff',
+    jack: [0, 1.29, -0.408],
+    height: 2.18,
+    icon: '<path d="M6 35Q10 6 21 12Q28 16 35 12Q47 6 50 35Q49 45 37 32H19Q6 45 6 35Z"/><path d="M14 23h10m-5-5v10"/><circle cx="36" cy="24" r="2"/><circle cx="41" cy="19" r="2"/>',
+  },
+  server: {
+    room: 1,
+    title: 'Ігровий сервер',
+    short: 'Сервер',
+    tip: 'Об’єднує гравців у спільній грі.',
+    color: '#aa9aff',
+    jack: [0, 1.39, -0.431],
+    height: 2.42,
+    dual: true,
+    icon: '<rect x="10" y="3" width="36" height="40" rx="5"/><circle cx="28" cy="16" r="8" fill="#4a4280"/><path d="M17 30h22M17 36h22"/>',
+  },
+  kiosk: {
+    room: 2,
+    title: 'Кіоск самообслуговування',
+    short: 'Кіоск',
+    tip: 'Приймає замовлення гостей і передає їх на кухню.',
+    color: '#ffb566',
+    jack: [0, 1.34, -0.407],
+    height: 2.86,
+    floor: true,
+    icon: '<rect x="14" y="2" width="28" height="33" rx="4"/><path d="M18 7h20v18H18z" fill="white"/><path d="M23 30h10M28 35v7M17 42h22"/>',
+  },
+  orders: {
+    room: 2,
+    title: 'Екран замовлень',
+    short: 'Екран',
+    tip: 'Показує гостям, які замовлення вже готові.',
+    color: '#84e2be',
+    jack: [0, 1.24, -0.405],
+    height: 2.42,
+    icon: '<rect x="3" y="6" width="50" height="30" rx="4"/><path d="M28 7v28M10 15h11m-11 7h11m-11 7h8m16-9 4 4 8-9M28 36v6M18 42h20" fill="none"/>',
+  },
+  tv: {
+    room: 3,
+    title: 'Smart TV',
+    short: 'Smart TV',
+    tip: 'Відтворює відео з інтернету.',
+    color: '#92beff',
+    jack: [0, 1.22, -0.414],
+    height: 2.36,
+    icon: '<rect x="2" y="5" width="52" height="32" rx="4"/><path d="M23 13l14 8-14 8z" fill="white"/><path d="M15 37l-5 5m31-5 5 5"/>',
+  },
+  nas: {
+    room: 3,
+    title: 'Мережеве сховище',
+    short: 'NAS',
+    tip: 'Зберігає спільні файли та резервні копії домашніх комп’ютерів.',
+    color: '#8edcd7',
+    jack: [0, 1.32, -0.424],
+    height: 1.96,
+    dual: true,
+    icon: '<rect x="6" y="5" width="44" height="36" rx="4"/><path d="M16 10v26m9-26v26m9-26v26M40 14h4m-4 7h4"/>',
+  },
+  phone: {
+    room: 4,
+    title: 'IP-телефон',
+    short: 'IP-телефон',
+    tip: 'Передає голос через комп’ютерну мережу.',
+    color: '#a4c3ff',
+    jack: [0, 1.18, -0.413],
+    height: 1.66,
+    icon: '<rect x="9" y="7" width="41" height="33" rx="5"/><rect x="5" y="4" width="13" height="38" rx="6" fill="#585479"/><path d="M24 12h20v10H24z" fill="white"/><path d="M25 28h3m5 0h3m5 0h2m-18 6h3m5 0h3m5 0h2"/>',
+  },
+  cabinet: {
+    room: 4,
+    title: 'Серверна шафа',
+    short: 'Шафа',
+    tip: 'У шафі встановлено сервер. Під’єднайте його до офісної мережі.',
+    color: '#93b1da',
+    jack: [0, 1.87, -0.529],
+    height: 3.16,
+    floor: true,
+    dual: true,
+    icon: '<rect x="10" y="2" width="36" height="42" rx="3"/><path d="M15 8h26v6H15zm0 12h26v6H15zm0 12h26v6H15z" fill="#485276"/><path stroke="#63ffdc" d="M18 11h5m-5 12h5m-5 12h5"/>',
+  },
+};
+const specialTypes = Object.keys(equipment);
+const availableIn = (t, place) =>
+  equipment[t] ? equipment[t].room === place : !['pos', 'pay'].includes(t) || place === 2;
+const acceptsInput = (d, i) => d.t === 'sw' || i === 0 || (equipment[d.t]?.dual && i === 1);
+
 const types = {
   isp: ['Інтернет', 'Ввід оптоволокна від провайдера. З’єднайте його з оптичним портом ONU.', 1, '#83cef5'],
   onu: ['ONU', 'Перетворює оптичний сигнал на Ethernet. Вихід LAN під’єднайте до WAN роутера.', 1, '#9bccfa'],
@@ -63,6 +177,22 @@ const types = {
     15,
     '#a2b6fc',
   ],
+  ...Object.fromEntries(
+    specialTypes.map((t) => {
+      const e = equipment[t];
+      return [
+        t,
+        [
+          e.title,
+          e.tip +
+            ' ' +
+            (e.dual ? 'Виберіть один із двох портів LAN.' : 'З’єднайте LAN із роутером або комутатором.'),
+          0,
+          e.color,
+        ],
+      ];
+    }),
+  ),
   pos: [
     'Каса',
     'Каса надсилає дані про продажі через інтернет. З’єднайте її порт LAN з роутером або комутатором.',
@@ -122,6 +252,9 @@ const icon = (k, n = 18) =>
   paths[k] +
   '"/></svg>';
 const art = {
+  ...Object.fromEntries(
+    specialTypes.map((t) => [t, '<g fill="' + equipment[t].color + '">' + equipment[t].icon + '</g>']),
+  ),
   isp: '<path fill="#9adaff" d="M14 36a10 10 0 1 1 0-20 14 14 0 0 1 27 1A10 10 0 1 1 43 36Z"/>',
   pos: '<rect x="6" y="28" width="44" height="14" rx="3" fill="#464361"/><path d="M14 34h28" stroke="white"/><rect x="7" y="4" width="33" height="23" rx="4" fill="#34324a"/><path fill="#69e0c7" d="M11 8h25v15H11z"/><path d="M15 13h8m-8 5h15"/><path fill="white" d="M40 28V14h11v14z"/>',
   pay: '<rect x="12" y="3" width="32" height="40" rx="6" fill="#484564"/><rect x="16" y="7" width="24" height="14" rx="2" fill="#89eddd"/><path stroke="white" d="M19 26h3m5 0h3m5 0h3M19 31h3m5 0h3m5 0h3"/><path stroke="#ff807d" d="M19 37h5"/><path stroke="#68f5be" d="M31 37h7"/>',
@@ -172,7 +305,8 @@ const nodes = () => project.devices,
     ['pos', 'pc'].includes(d.t)
       ? (d.t === 'pos' ? 'Каса ' : 'ПК ') + String(d.n).padStart(2, '0')
       : types[d.t][0] + (of(d.t).length > 1 ? ' ' + d.n : '');
-const lanDevices = ['sw', 'pc', 'pos', 'pay', 'print', 'ap'];
+const shortName = (d) => (equipment[d.t] ? name(d).replace(types[d.t][0], equipment[d.t].short) : name(d));
+const lanDevices = [...specialTypes, 'sw', 'pc', 'pos', 'pay', 'print', 'ap'];
 const allows = (a, b) =>
   (({ isp: ['onu'], onu: ['router'], router: lanDevices, sw: lanDevices })[a.t] || []).includes(b.t);
 function online(d) {
@@ -266,7 +400,7 @@ function diagnostics() {
       checks.push([
         label,
         ok >= n && ok === a.length,
-        ['pc', 'pos', 'pay', 'print'].includes(t) ? ok + ' / ' + Math.max(n, a.length) : '',
+        equipment[t] || ['pc', 'pos', 'pay', 'print'].includes(t) ? ok + ' / ' + Math.max(n, a.length) : '',
       ]);
       if (a.length < n)
         fail.push({
@@ -283,6 +417,10 @@ function diagnostics() {
     if (of('pc').length) need('pc', of('pc').length, 'Комп’ютери');
   } else need('pc', loc()[3], 'Комп’ютери');
   if (loc()[4] || of('print').length) need('print', loc()[4], 'Принтер');
+  for (const t of specialTypes) {
+    const count = of(t).length;
+    if (count) need(t, count, types[t][0]);
+  }
   const radio = nodes().filter((d) => ['ap', 'router'].includes(d.t) && online(d));
   if (loc()[5] || of('ap').length) checks.push(['Wi-Fi', !!radio.length && of('ap').every(online), '']);
   let broken = nodes().filter((d) => !online(d) && !d.up);
@@ -309,7 +447,7 @@ function choose(id) {
       return message('Оберіть сумісний пристрій праворуч або змініть перше гніздо.');
     return portDialog(d);
   } else if (tool && !teacher) return message('Виберіть вільне місце.');
-  else if (!teacher && !d.up && d.t !== 'isp' && ['pc', 'pos', 'pay', 'ap', 'print'].includes(d.t)) {
+  else if (!teacher && !d.up && d.t !== 'isp' && lanDevices.includes(d.t) && d.t !== 'sw') {
     selected = id;
     render();
     return portDialog(d);
@@ -1001,12 +1139,14 @@ function roomModel() {
     );
   }
   if (p === 4) {
-    soft(root, navy, -4.1, 2.58, -4.87, 1.44, 2.66, 0.41);
-    for (let i = 0; i < 8; i++) {
-      const y = 1.48 + i * 0.315;
-      box(root, 0x11172a, -4.1, y, -4.65, 1.27, 0.252, 0.06);
-      for (let j = 0; j < 5; j++)
-        box(root, j === 0 ? 0x34ffa2 : 0x41bfff, -4.58 + 0.156 * j, y, -4.613, 0.078, 0.06, 0.018, false);
+    if (!of('cabinet').length) {
+      soft(root, navy, -4.1, 2.58, -4.87, 1.44, 2.66, 0.41);
+      for (let i = 0; i < 8; i++) {
+        const y = 1.48 + i * 0.315;
+        box(root, 0x11172a, -4.1, y, -4.65, 1.27, 0.252, 0.06);
+        for (let j = 0; j < 5; j++)
+          box(root, j === 0 ? 0x34ffa2 : 0x41bfff, -4.58 + 0.156 * j, y, -4.613, 0.078, 0.06, 0.018, false);
+      }
     }
     office();
   } else if (club) {
@@ -1149,6 +1289,216 @@ function checkout(g, d, on, led) {
     },
   );
 }
+function applianceScreen(g, d, on, y, z, w, h, draw) {
+  soft(g, 0x1a2336, 0, y, z, w, h, 0.11, 0.05);
+  decal(g, 'screen-' + d.t + on, 0, y, z + 0.057, w - 0.083, h - 0.082, (c) => {
+    c.textAlign = 'center';
+    draw(c);
+    if (!on) {
+      c.fillStyle = '#2c1c33b0';
+      c.fillRect(0, 0, 512, 320);
+      c.fillStyle = '#ffba62';
+      c.fillRect(0, 203, 512, 86);
+      c.fillStyle = '#322632';
+      c.font = 'bold 51px Arial';
+      c.fillText('Без зв’язку', 256, 264, 464);
+    }
+  });
+}
+function specialModel(g, d, on, led) {
+  const t = d.t,
+    spec = equipment[t],
+    graphite = 0x252e40,
+    teal = 0x188476;
+  if (!spec.floor) desk(g, 1.74);
+  else shade(g, 0, 0, 2.15, 1.7);
+  const light = (x, y, z, w = 0.088) => box(g, led, x, y, z, w, 0.037, 0.019, false);
+  const stand = (y, depth) => {
+    soft(g, graphite, 0, 1.125, 0, 1.15, 0.31, depth);
+    soft(g, metal, 0, y, 0, 0.179, 2 * (y - 1.22), 0.13);
+    light(0.42, 1.13, depth / 2);
+  };
+  switch (t) {
+    case 'board':
+      for (let a of [-1, 1]) {
+        soft(g, metal, a * 0.59, 0.85, -0.155, 0.075, 1.57, 0.1);
+        soft(g, graphite, a * 0.59, 0.14, 0, 0.144, 0.112, 1.02);
+        for (let b of [-1, 1]) cyl(g, a * 0.59, 0.083, b * 0.4, 0.081, 0.079, graphite).rotation.z = 1.57;
+      }
+      soft(g, white, 0, 1.8, -0.304, 1.72, 1.27, 0.188);
+      applianceScreen(g, d, on, 1.84, -0.15, 1.65, 1.09, (c) => {
+        gradient(c, '#114966', '#087663');
+        c.strokeStyle = 'white';
+        c.lineWidth = 7;
+        for (let x of [92, 256, 420]) {
+          c.beginPath();
+          c.moveTo(256, 73);
+          c.lineTo(256, 155);
+          c.lineTo(x, 155);
+          c.lineTo(x, 221);
+          c.stroke();
+          c.strokeRect(x - 49, 222, 98, 62);
+        }
+        c.fillStyle = '#ffcf65';
+        c.fillRect(182, 46, 148, 62);
+      });
+      soft(g, white, 0, 1.2, -0.12, 1.64, 0.065, 0.31);
+      for (let i = 0; i < 3; i++)
+        cyl(g, -0.55 + i * 0.27, 1.255, -0.025, 0.026, 0.22, [blue, 0xea6655, teal][i]).rotation.z = 1.57;
+      light(0.67, 1.25, -0.06);
+      break;
+    case 'projector':
+      soft(g, graphite, 0, 1.07, 0, 1.17, 0.18, 0.72);
+      soft(g, white, 0, 1.29, 0, 1.34, 0.49, 0.808, 0.096);
+      for (let [r, z, c] of [
+        [0.221, 0.415, graphite],
+        [0.178, 0.457, metal],
+        [0.151, 0.49, 0x173965],
+        [0.111, 0.51, on ? 0x5be9ff : 0x4e6287],
+      ])
+        cyl(g, 0.32, 1.28, z, r, 0.052, c).rotation.x = 1.57;
+      shape(g, ball, white, 0.36, 1.34, 0.548, 0.043, 0.043, 0.012, false);
+      for (let i = 0; i < 6; i++) box(g, graphite, -0.314, 1.17 + i * 0.043, 0.406, 0.441, 0.019, 0.012);
+      light(-0.32, 1.54, 0.18, 0.19);
+      break;
+    case 'console':
+      soft(g, graphite, 0, 1.45, 0, 0.59, 0.95, 0.806, 0.07);
+      for (let a of [-1, 1]) {
+        soft(g, white, a * 0.323, 1.493, 0, 0.078, 1.044, 0.866, 0.039).rotation.z = -a * 0.06;
+        box(g, a < 0 ? 0x31eeff : 0xf45bfa, a * 0.255, 1.51, 0.407, 0.026, 0.78, 0.018, false);
+      }
+      box(g, 0x09091d, 0, 1.79, 0.407, 0.361, 0.036, 0.021);
+      light(0, 1.64, 0.416);
+      for (let a of [-1, 1]) {
+        const pad = group(g, a * 0.606, 1.086, 0.2);
+        soft(pad, white, 0, 0, 0, 0.407, 0.145, 0.274, 0.072);
+        for (let b of [-1, 1]) {
+          shape(pad, ball, white, 0.144 * b, -0.015, 0.087, 0.077, 0.088, 0.162);
+          cyl(pad, 0.102 * b, 0.085, 0, 0.049, 0.036, b < 0 ? navy : 0xf35994);
+        }
+      }
+      break;
+    case 'server':
+      soft(g, 0x14182f, 0, 1.632, 0, 0.942, 1.32, 0.85, 0.071);
+      for (let y of [1.35, 1.933]) {
+        cyl(g, 0, y, 0.422, 0.258, 0.049, graphite).rotation.x = 1.57;
+        for (let i = 0; i < 6; i++)
+          box(g, metal, 0, y, 0.449, 0.41, 0.026, 0.011).rotation.z = (i * Math.PI) / 6;
+        shape(g, fan, y < 1.5 ? 0x38f6ff : 0xe469ff, 0, y, 0.463, 0.213, 0.213, 0.12, false);
+        cyl(g, 0, y, 0.476, 0.08, 0.037, navy).rotation.x = 1.57;
+      }
+      light(0.338, 2.1, 0.433);
+      break;
+    case 'kiosk':
+      soft(g, graphite, 0, 0.084, 0, 1.15, 0.15, 1.06, 0.074);
+      soft(g, teal, 0, 0.78, 0, 0.75, 1.36, 0.8, 0.083);
+      soft(g, white, 0, 1.889, 0, 1.084, 1.727, 0.79, 0.112);
+      applianceScreen(g, d, on, 2.071, 0.393, 0.965, 1.177, (c) => {
+        gradient(c, '#ffebb7', '#fffcf1');
+        c.fillStyle = '#165f51';
+        c.font = 'bold 49px Arial';
+        c.fillText('МЕНЮ', 256, 55);
+        for (let i = 0; i < 3; i++) {
+          disc(c, 90 + i * 166, 144, 63, ['#be603e', '#f2b241', '#467963'][i]);
+          disc(c, 90 + i * 166, 144, 39, 'white');
+          disc(c, 90 + i * 166, 144, 29, '#83421d');
+        }
+        c.fillStyle = '#197459';
+        c.fillRect(37, 230, 438, 68);
+        c.fillStyle = 'white';
+        c.fillText('Замовити', 256, 282);
+      });
+      soft(g, graphite, 0, 1.28, 0.404, 0.685, 0.154, 0.078);
+      box(g, white, -0.039, 1.227, 0.47, 0.319, 0.156, 0.021);
+      light(0.255, 1.305, 0.453);
+      break;
+    case 'orders':
+      stand(1.55, 0.8);
+      applianceScreen(g, d, on, 1.864, 0.112, 1.707, 0.969, (c) => {
+        gradient(c, '#123646', '#124941');
+        for (let i = 0; i < 2; i++) {
+          const x = i ? 382 : 128;
+          c.fillStyle = i ? '#60f5bd' : '#ffd182';
+          c.font = 'bold 44px Arial';
+          c.fillText(i ? 'Готово' : 'Готуємо', x, 69);
+          c.font = 'bold 86px Arial';
+          c.fillText(i ? '21' : '23', x, 173);
+          c.fillText(i ? '22' : '24', x, 276);
+        }
+        c.fillStyle = 'white';
+        c.fillRect(254, 35, 3, 251);
+      });
+      break;
+    case 'tv':
+      stand(1.47, 0.816);
+      applianceScreen(g, d, on, 1.83, 0.106, 1.733, 0.967, (c) => {
+        panorama(c, 3, 1);
+        disc(c, 256, 159, 74, '#120d4988');
+        c.fillStyle = 'white';
+        c.beginPath();
+        c.moveTo(236, 117);
+        c.lineTo(300, 158);
+        c.lineTo(236, 201);
+        c.fill();
+      });
+      soft(g, navy, 0.65, 1.017, 0.292, 0.147, 0.08, 0.5);
+      cyl(g, 0.65, 1.062, 0.165, 0.045, 0.022, 0xea5757);
+      break;
+    case 'nas':
+      soft(g, 0xc0cbda, 0, 1.408, 0, 1.24, 0.87, 0.835, 0.067);
+      for (let i = 0; i < 4; i++) {
+        const x = -0.445 + i * 0.264;
+        soft(g, graphite, x, 1.41, 0.421, 0.246, 0.711, 0.066);
+        box(g, metal, x, 1.282, 0.459, 0.145, 0.246, 0.036);
+        light(x, 1.65, 0.461);
+      }
+      cyl(g, 0.492, 1.65, 0.429, 0.062, 0.045, navy).rotation.x = 1.57;
+      break;
+    case 'phone': {
+      soft(g, graphite, 0, 1.148, 0, 1.12, 0.352, 0.814, 0.055);
+      const face = group(g, 0.148, 1.328, 0);
+      box(face, on ? 0x8df3d2 : 0xf8b659, 0, 0, -0.246, 0.661, 0.025, 0.208, false);
+      for (let i = 0; i < 3; i++)
+        box(face, navy, -0.1, 0.022, -0.301 + i * 0.054, 0.34 - i * 0.065, 0.013, 0.015);
+      for (let i = 0; i < 12; i++)
+        soft(
+          face,
+          i === 11 ? teal : white,
+          ((i % 3) - 1) * 0.181,
+          0.024,
+          -0.045 + Math.floor(i / 3) * 0.119,
+          0.144,
+          0.048,
+          0.085,
+          0.018,
+        );
+      soft(g, 0x131829, -0.375, 1.464, 0, 0.19, 0.149, 0.812, 0.073);
+      for (let a of [-1, 1]) soft(g, navy, -0.375, 1.416, a * 0.325, 0.273, 0.24, 0.254, 0.084);
+      light(0.401, 1.21, 0.413);
+      break;
+    }
+    case 'cabinet':
+      soft(g, graphite, 0, 1.557, 0, 1.47, 2.951, 1.045, 0.075);
+      for (let a of [-1, 1]) {
+        box(g, metal, a * 0.65, 1.559, 0.526, 0.057, 2.79, 0.039);
+        for (let b of [-1, 1]) cyl(g, a * 0.59, 0.083, b * 0.385, 0.079, 0.142, navy);
+      }
+      for (let i = 0; i < 8; i++) {
+        const y = 0.416 + i * 0.323;
+        soft(g, i % 2 ? 0x3d526e : 0x19273d, 0, y, 0.531, 1.126, 0.288, 0.066);
+        for (let j = 0; j < 5; j++) box(g, 0x0a1322, -0.418 + j * 0.116, y, 0.574, 0.078, 0.177, 0.012);
+        light(0.427, y, 0.575);
+        box(g, 0x68daff, 0.287, y, 0.575, 0.065, 0.035, 0.015, false);
+      }
+      break;
+  }
+  const [x, y, z] = spec.jack;
+  soft(g, graphite, x, y + 0.033, z, spec.dual ? 0.82 : 0.473, 0.316, 0.024, 0.012);
+  for (let a of [-1, 1])
+    cyl(g, x + a * (spec.dual ? 0.361 : 0.201), y + 0.03, z - 0.015, 0.016, 0.012, metal).rotation.x = 1.57;
+  return spec.height;
+}
+
 function device3(d) {
   const { x, y, z, rack } = anchor(d),
     g = group(root, x, 0, z),
@@ -1160,7 +1510,8 @@ function device3(d) {
     chair = [0x8f46df, 0xf8b600, 0x8bc926, 0xff751a, 0x31cabc, 0xe36799, 0x498afe, 0xffd236, 0xbc74e5][
       (d.n - 1) % 9
     ];
-  if (t === 'pc') {
+  if (equipment[t]) high = specialModel(g, d, on, led);
+  else if (t === 'pc') {
     desk(g);
     soft(g, navy, -0.26, 1, -0.17, 0.55, 0.059, 0.28);
     cyl(g, -0.26, 1.19, -0.21, 0.061, 0.36, navy);
@@ -1350,9 +1701,10 @@ function fits(d) {
       d,
       d.t === 'pc' ? 0.675 : d.t === 'print' ? 0.32 : 0,
       0,
-      rear(d) ? -0.84 : 0.85,
+      equipment[d.t] ? localJack(d, 0)[2] - 0.335 : rear(d) ? -0.84 : 0.85,
     );
-    if (x < wallX || z < wallZ || x > 6 || z > 6) return false;
+    const margin = equipment[d.t]?.dual ? 0.164 : 0;
+    if (x < wallX + margin || z < wallZ + margin || x > 6 - margin || z > 6 - margin) return false;
   }
   let a = footprint(d),
     w = extent(a, [1, 0]),
@@ -1374,7 +1726,7 @@ function fits(d) {
       other.id !== d.id &&
       (intersects(a, footprint(other)) ||
         (anchor(other).rack &&
-          wallBounds(other)[3] < 2.09 &&
+          wallBounds(other)[3] < (equipment[d.t]?.height ?? 2.09) &&
           intersects({ ...a, rack: true }, footprint(other)))),
   );
 }
@@ -1449,6 +1801,11 @@ function setTool(d) {
   render();
 }
 function localJack(d, i) {
+  const spec = equipment[d.t];
+  if (spec) {
+    const [x, y, z] = spec.jack;
+    return [x + (spec.dual ? (i === 0 ? 0.164 : -0.164) : 0), y, z - 0.014];
+  }
   const y = anchor(d).y;
   switch (d.t) {
     case 'isp':
@@ -1469,7 +1826,7 @@ function localJack(d, i) {
       return [(i - (d.t === 'onu' ? 0.5 : 2)) * (d.t === 'onu' ? 0.35 : 0.219), y + 0.24, 0.39];
   }
 }
-const rear = (d) => ['pc', 'pos', 'pay', 'print'].includes(d.t),
+const rear = (d) => !!equipment[d.t] || ['pc', 'pos', 'pay', 'print'].includes(d.t),
   jack = (d, i) => localWorld(d, ...localJack(d, i));
 function jackDetails(d, g) {
   const t = d.t,
@@ -1594,7 +1951,10 @@ function validMount(d) {
   if (l < (side === 'left' ? -4.9 : -5.72) || r > 5.97 || b < 0.32 || t > 4.46 || blockedWall(bounds, d.id))
     return false;
   return !nodes().some(
-    (x) => x.id !== d.id && intersects({ ...footprint(d), rack: false }, footprint(x)) && b < 2.09,
+    (x) =>
+      x.id !== d.id &&
+      intersects({ ...footprint(d), rack: false }, footprint(x)) &&
+      b < (equipment[x.t]?.height ?? 2.09),
   );
 }
 function pickSurface(e) {
@@ -1737,12 +2097,23 @@ function makeMap(wall) {
       cost[i] = 95;
   }
   if (!wall) {
+    // Keep floor cables outside solid plinths even when the aisle is full.
+    for (const d of nodes().filter((d) => d.t === 'cabinet' || d.t === 'kiosk')) {
+      const f = footprint(d),
+        radius = d.t === 'kiosk' ? 0.59 : 0.75;
+      for (let i = 0; i < cost.length; i++) {
+        const dx = x0 + (i % w) / 10 - f.x,
+          dz = y0 + Math.floor(i / w) / 10 - f.z;
+        if (Math.abs(dx * f.u[0] + dz * f.u[1]) < radius && Math.abs(dx * f.v[0] + dz * f.v[1]) < 0.55)
+          cost[i] = 255;
+      }
+    }
     // If a row closes the aisle, pass below the worktop while keeping clear of legs.
     for (const d of nodes()) {
-      if (d.t === 'isp' || anchor(d).rack) continue;
+      if (d.t === 'isp' || anchor(d).rack || ['kiosk', 'cabinet'].includes(d.t)) continue;
       for (const a of [-1, 1])
         for (const b of [-1, 1]) {
-          const feet = [[a * (d.t === 'pc' ? 0.93 : 0.74), b * 0.43]];
+          const feet = [[a * (d.t === 'pc' ? 0.93 : d.t === 'board' ? 0.59 : 0.74), b * 0.43]];
           if (d.t === 'pc') feet.push([-0.11 + a * 0.325, 1.03 + b * 0.29]);
           for (const [u, v] of feet) {
             const [x, , z] = localWorld(d, u, 0, v);
@@ -2163,7 +2534,7 @@ function paint() {
     pin.hidden = Math.abs(pos.x) > 0.92 || Math.abs(pos.y) > 0.9;
     pin.style.left = clamp(((pos.x + 1) * w) / 2, 56, w - 56) + 'px';
     pin.style.top = ((1 - pos.y) * h) / 2 - 5 + 'px';
-    pin.textContent = (quick ? '→ ' : online(d) ? '✓ ' : '! ') + name(d);
+    pin.textContent = (quick ? '→ ' : online(d) ? '✓ ' : '! ') + shortName(d);
     pin.style.background = quick || online(d) ? '#8bf1c5' : '';
     pin.dataset.id = d.id;
   }
@@ -2303,9 +2674,21 @@ function drawZoom(k) {
     w = W.clientWidth,
     h = W.clientHeight;
   const target = Math.max(
-    { pc: 0.82, pos: 1.51, pay: 0.95, print: 1.63, isp: 1.14, sw: 1.81, router: 1.59, onu: 1.56, ap: 1.36 }[
-      d.t
-    ],
+    equipment[d.t]
+      ? equipment[d.t].dual
+        ? 1.18
+        : 1.02
+      : {
+          pc: 0.82,
+          pos: 1.51,
+          pay: 0.95,
+          print: 1.63,
+          isp: 1.14,
+          sw: 1.81,
+          router: 1.59,
+          onu: 1.56,
+          ap: 1.36,
+        }[d.t],
     ((d.t === 'pc' ? 0.93 : 1.02) * w) / Math.max(180, h - 145),
   );
   const size = (defaultSize() / zoom) * Math.pow((target * zoom) / defaultSize(), k);
@@ -3193,7 +3576,7 @@ function pairing(a, b) {
     while (x && x !== child) x = get(x.up);
     if (x) continue;
     const out = sockets(parent).find((s) => s.i > 0 && !s.peer);
-    const input = sockets(child).find((s) => !s.peer && (child.t === 'sw' || s.i === 0));
+    const input = sockets(child).find((s) => !s.peer && acceptsInput(child, s.i));
     if (out && input) return { parent, child, out: out.i, input: input.i };
   }
 }
@@ -3214,7 +3597,9 @@ function readyButton(d) {
     : btn(
         'openPort:' + d.id,
         'plug',
-        'Під’єднати ' + (d.t === 'pos' ? name(d).replace('Каса', 'касу') : name(d)),
+        equipment[d.t]
+          ? 'Вибрати порт LAN'
+          : 'Під’єднати ' + (d.t === 'pos' ? name(d).replace('Каса', 'касу') : name(d)),
         'btn primary wide quickBtn',
       );
 }
@@ -3233,7 +3618,7 @@ function targetAllowed(d, p) {
   if (!plan) return false;
   const out = plan.parent === from ? startPort : p.i,
     input = plan.child === from ? startPort : p.i;
-  return out > 0 && (plan.child.t === 'sw' || input === 0);
+  return out > 0 && acceptsInput(plan.child, input);
 }
 function targetsFrom(d) {
   return optionsFor(d).filter((x) => sockets(x).some((p) => targetAllowed(x, p)));
@@ -3284,7 +3669,9 @@ function cablePanel() {
 let startPort = null;
 function sockets(d) {
   const pins = [];
-  if (d.t !== 'isp' && d.t !== 'sw')
+  if (equipment[d.t]?.dual) {
+    for (const i of [0, 1]) pins.push({ i, label: 'LAN ' + (i + 1), kind: 'lan' });
+  } else if (d.t !== 'isp' && d.t !== 'sw')
     pins.push({
       i: 0,
       label: d.t === 'router' ? 'WAN' : d.t === 'onu' ? 'PON' : 'LAN',
@@ -3309,13 +3696,14 @@ function portDialog(d) {
   const a = get(source),
     second = a && a !== d;
   const list = sockets(d);
-  const tip =
-    {
-      isp: 'Оптоволокно йде від провайдера до порту PON на ONU.',
-      onu: 'PON приймає оптоволокно, а LAN веде до WAN роутера.',
-      router: 'WAN приймає інтернет від ONU. До LAN підключайте комутатор або пристрої.',
-      sw: 'Усі 16 портів рівноправні. Для кожного кабелю потрібен окремий вільний порт.',
-    }[d.t] || 'Кабель від LAN веде до комутатора або вільного LAN на роутері.';
+  const tip = equipment[d.t]?.dual
+    ? 'Виберіть LAN 1 або LAN 2. Для підключення достатньо одного кабелю.'
+    : {
+        isp: 'Оптоволокно йде від провайдера до порту PON на ONU.',
+        onu: 'PON приймає оптоволокно, а LAN веде до WAN роутера.',
+        router: 'WAN приймає інтернет від ONU. До LAN підключайте комутатор або пристрої.',
+        sw: 'Усі 16 портів рівноправні. Для кожного кабелю потрібен окремий вільний порт.',
+      }[d.t] || 'Кабель від LAN веде до комутатора або вільного LAN на роутері.';
   if (webgl) return zoomPorts(d, tip);
   dialog(
     name(d) + ' · вибір порту',
@@ -3366,7 +3754,7 @@ function plug(d, i) {
   }
   if (!allows(parent, child))
     return fail('Цим пристроям потрібне інше з’єднання. Спробуйте інтернет → ONU → роутер → комутатор → ПК.');
-  if (!out || (child.t !== 'sw' && input !== 0))
+  if (!out || !acceptsInput(child, input))
     return fail(
       child.t === 'router'
         ? 'Кабель від ONU має йти з LAN до WAN роутера.'
@@ -3576,9 +3964,9 @@ function flat() {
       '" cy="-25" r="4.8" fill="' +
       (on ? '#13ae70' : '#ff8c21') +
       '"/><text y="23" text-anchor="middle" font-family="rubik" font-size="' +
-      (scheme ? 11 : 14) +
+      Math.min(scheme ? 11 : 14, 125 / shortName(d).length) +
       '" font-weight="600" fill="#29243a">' +
-      name(d) +
+      shortName(d) +
       '</text>' +
       (!scheme
         ? '<path fill="#6e48db" transform="rotate(' + -(d.turn || 0) + ')" d="M-5 38L0 45L5 38Z"/>'
@@ -3750,7 +4138,7 @@ function render() {
       '<p style="font-size:12px">Лише<br>перегляд</p></div>'
     : Object.keys(types)
         .slice(1)
-        .filter((k) => project.place === 2 || !['pos', 'pay'].includes(k))
+        .filter((k) => availableIn(k, project.place))
         .map(
           (k) =>
             '<button class="tool ' +
@@ -3758,14 +4146,16 @@ function render() {
             '" data-tool="' +
             k +
             '" title="' +
+            (equipment[k] ? types[k][0] + '. ' : '') +
             types[k][1] +
             '">' +
             picture(k) +
-            types[k][0] +
+            (equipment[k]?.short || types[k][0]) +
             '</button>',
         )
         .join('');
   if (!teacher && webgl) $('#tools').insertAdjacentHTML('beforeend', ductTool());
+  $('#tools').style.setProperty('--tool-count', Math.max(1, $('#tools').childElementCount));
   $('#tabs').innerHTML = Object.entries({ cube: '3D-кімната', grid: 'План', net: 'Схема', wifi: 'Wi-Fi' })
     .map(([k, t]) =>
       btn('view:' + k, k, t, view === k ? 'active' : '', !webgl && k === 'cube' ? 'disabled' : ''),
@@ -3934,7 +4324,7 @@ function validate(p) {
   for (let d of ds) {
     if (
       !Object.keys(types).slice(0, -1).includes(d.t) ||
-      (p.place !== 2 && ['pos', 'pay'].includes(d.t)) ||
+      !availableIn(d.t, p.place) ||
       ![d.id, d.c, d.r, d.n, d.up, d.port].every(Number.isSafeInteger) ||
       d.id < 1 ||
       d.n < 1 ||
@@ -3998,7 +4388,7 @@ function validate(p) {
           d.inPort < 1 ||
           d.inPort > 16 ||
           ds.some((x) => x.up === d.id && x.port === d.inPort)
-        : d.inPort !== 0
+        : !acceptsInput(d, d.inPort)
     )
       throw Error();
     let a = ds.find((x) => x.id === d.up);
