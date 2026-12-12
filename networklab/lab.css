@@ -530,6 +530,7 @@ input {
   background: #efe8ff;
 }
 .places small {
+  line-height: 1.4;
   display: block;
   margin-top: 3px;
   font-weight: 400;
@@ -1280,19 +1281,6 @@ header {
 .wirePanel h3 {
   margin-top: 14px;
 }
-.catalogLink {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  color: inherit;
-  flex: none;
-}
-.catalogLink:hover {
-  background: #7546e821;
-}
 #theme {
   width: 36px;
   height: 36px;
@@ -1618,7 +1606,6 @@ button,
   color: #ffcb99;
 }
 @media (max-width: 930px) {
-  .catalogLink,
   #theme {
     height: 32px;
     width: 32px;
@@ -1686,7 +1673,6 @@ button,
   #actions {
     gap: 4px;
   }
-  .catalogLink,
   #theme {
     width: 28px;
   }
