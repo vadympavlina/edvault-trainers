@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { startServer, newPage } from './_harness.mjs';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -92,6 +93,77 @@ try {
     await p.waitForSelector('#pin');
   }
   console.log('ok  all five rooms');
+  assert.equal(await p.locator('link[rel="icon"]').getAttribute('href'), 'icons/network-lab.svg');
+  assert.equal(await p.locator('[data-tool="pos"]').count(), 0);
+  await click('rooms');
+  await click('pick:2');
+  await click('new:2:0');
+  await p.waitForSelector('#pin');
+  await shot('cafe');
+  assert.match(await p.innerText('#pin'), /Каса 02/);
+  await p.click('#pin');
+  await ready();
+  await shot('register');
+  await click('plug:7:0');
+  await done();
+  await p.click('#linkChoices [data-id="4"]');
+  await ready();
+  await click('plug:4:4');
+  await done();
+  await click('check');
+  assert.match(await p.innerText('dialog'), /Мережа працює/);
+  await click('dismiss');
+  console.log('ok  register connected');
+  await click('view:grid');
+  await p.click('[data-tool="pay"]');
+  await p.locator('#flat>svg').click();
+  await click('check');
+  assert.match(await p.innerText('dialog'), /Термінал · вхід вільний/);
+  await click('dismiss');
+  await click('view:cube');
+  await shot('pay');
+  await p.click('#pin');
+  await ready();
+  await click('plug:8:0');
+  await done();
+  await p.click('#linkChoices [data-id="3"]');
+  await ready();
+  await click('plug:3:2');
+  await done();
+  await click('save');
+  const cafeDownload = p.waitForEvent('download');
+  await click('download');
+  const cafeFile = await (await cafeDownload).path();
+  await p.setInputFiles('#file', cafeFile);
+  await p.waitForSelector('#message:has-text("Проєкт відкрито")');
+  await click('check');
+  assert.match(await p.innerText('dialog'), /Мережа працює/);
+  assert.match(await p.innerText('dialog'), /Платіжні термінали/);
+  await click('dismiss');
+  console.log('ok  payment terminal and cafe file');
+  // A café used to store its registers as PCs, with the same IDs and port numbers.
+  const legacy = JSON.parse(await readFile(cafeFile, 'utf8'));
+  delete legacy.cafeVersion;
+  legacy.devices = legacy.devices.filter((d) => d.t !== 'pay');
+  for (const d of legacy.devices) if (d.t === 'pos') d.t = 'pc';
+  await p.setInputFiles('#file', {
+    name: 'legacy.edvault',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(legacy)),
+  });
+  await p.waitForSelector('#side:has-text("Каси"):not(:has-text("Платіжні термінали"))');
+  await click('check');
+  assert.match(await p.innerText('dialog'), /Мережа працює/);
+  await click('dismiss');
+  await click('empty');
+  await click('new:2:1');
+  await click('view:grid');
+  await p.click('[data-tool="pos"]');
+  await p.locator('#flat>svg').click();
+  await click('check');
+  assert.match(await p.innerText('dialog'), /Каса 01 · вхід вільний/);
+  await click('dismiss');
+  console.log('ok  legacy café and new register placement');
   assert.deepEqual(errors, []);
 } finally {
   if (errors.length) console.error(errors.slice(0, 3));
