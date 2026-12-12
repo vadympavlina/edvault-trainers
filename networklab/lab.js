@@ -3,9 +3,9 @@ const $ = (s) => document.querySelector(s),
   esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const scenarios = [
   ['', 'Клас інформатики', '9 учнівських ПК і мережевий принтер', 9, 1, 0, 0x9fded9],
-  ['', 'Кіберспортивний клуб', '12 ігрових станцій та Wi-Fi', 12, 0, 1, 0x9e99e0],
-  ['', 'Кав’ярня', '2 каси, принтер і гостьовий Wi-Fi', 2, 1, 1, 0xf7ca9a],
-  ['', 'Домашній офіс', '2 комп’ютери, принтер і Wi-Fi', 2, 1, 1, 0xf8c8d6],
+  ['', 'Кіберспортивний клуб', '12 ігрових станцій та Wi-Fi', 12, 0, 1, 0x24214e],
+  ['', 'Кав’ярня', '2 каси, принтер і гостьовий Wi-Fi', 2, 1, 1, 0xffd8a3],
+  ['', 'Домашній офіс', '2 комп’ютери, принтер і Wi-Fi', 2, 1, 1, 0xffd2be],
   ['', 'ІТ-компанія', '8 робочих станцій і 2 принтери', 8, 2, 0, 0xb5cefa],
 ];
 const types = {
@@ -506,8 +506,29 @@ function desk(g, w = 2.12) {
       cyl(g, a, 0.43, z * 0.43, 0.051, 0.86, 0x9298ab);
       cyl(g, a, 0.043, z * 0.43, 0.065, 0.08, 0x43425c);
     }
-  soft(g, 0xba794b, 0, 0.84, 0, w, 0.125, 1.22, 0.053);
-  soft(g, 0xffc77b, 0, 0.921, 0, w + 0.012, 0.092, 1.235, 0.042);
+  soft(
+    g,
+    [0xba794b, 0x181432, 0x215948, 0xa85d42, 0x34566c][project.place],
+    0,
+    0.84,
+    0,
+    w,
+    0.125,
+    1.22,
+    0.053,
+  );
+  if (project.place === 1) box(g, 0x4afaff, 0, 0.875, 0.616, w, 0.04, 0.015, false);
+  soft(
+    g,
+    [0xffc77b, 0x302952, 0xe39758, 0xffdbac, white][project.place],
+    0,
+    0.921,
+    0,
+    w + 0.012,
+    0.092,
+    1.235,
+    0.042,
+  );
   shade(g, 0, 0.16, w * 1.48, 2.25);
 }
 function seat(g, x, z, c, club = false) {
@@ -521,129 +542,460 @@ function seat(g, x, z, c, club = false) {
   soft(p, c, 0, 0.56, 0, 0.88, 0.17, 0.81, 0.08);
   const back = soft(p, club ? 0x302843 : c, 0, 0.98, 0.341, 0.89, club ? 1.02 : 0.79, 0.19, 0.095);
   back.rotation.x = 0.12;
-  if (club) soft(p, c, 0, 1.27, 0.47, 0.72, 0.11, 0.032);
+  if (club) {
+    for (let a of [-1, 1]) box(p, c, 0.36 * a, 1.07, 0.452, 0.049, 0.76, 0.039, false).rotation.x = 0.12;
+    soft(p, 0x242039, 0, 1.52, 0.407, 0.62, 0.31, 0.25, 0.11);
+    box(p, c, 0, 1.54, 0.538, 0.32, 0.045, 0.012, false);
+  }
   shade(g, x, z, 0.98, 0.98);
 }
 const clearView = () => ductMode?.drawing && !ductMode.furnished;
-function roomModel() {
-  const wall = loc()[6],
-    club = project.place === 1;
-  soft(root, 0xca8850, 0, -0.24, 0.39, 12.4, 0.49, 11.55, 0.18);
-  soft(root, 0xf6bd77, 0, -0.104, 0.39, 12.32, 0.2, 11.49, 0.09);
-  for (let i = 0; i < 23; i++) {
-    let x = -6.06;
-    for (let j = 0; x < 6.05; j++) {
-      const w = Math.min(6.06 - x, j === 0 ? 1.56 + (i % 3) * 1.24 : 4.1);
-      box(
-        root,
-        club
-          ? [0x615978, 0x5e5476][i % 2]
-          : [0xe4aa73, 0xeab681, 0xeebb8a, 0xe8af7c, 0xe7b27b][(i * 3 + j * 2) % 5],
-        x + w / 2,
-        -0.016,
-        i * 0.49 - 5.01,
-        w - 0.009,
-        0.052,
-        0.481,
-      );
-      x += w;
+// Furnishings yield to student equipment and manual cable points.
+const furnishings = [];
+function furnish(x, z, w, h, build) {
+  if (
+    clearView() ||
+    !clearArea(x, z, w, h) ||
+    nodes().some((d) =>
+      d.via?.some(([side, u, v]) => side === 'floor' && Math.abs(x - u) < w && Math.abs(z - v) < h),
+    )
+  )
+    return;
+  furnishings.push([x, z, w, h, 1, 0]);
+  const g = group(root, x, 0, z);
+  shade(g, 0, 0, w * 2.5, h * 2.5);
+  build(g);
+}
+function disc(c, x, y, r, color) {
+  c.fillStyle = color;
+  c.beginPath();
+  c.arc(x, y, r, 0, 2 * Math.PI);
+  c.fill();
+}
+function panorama(c, p, index) {
+  if (p === 0 || p === 2) return yard(c);
+  const night = p === 1;
+  gradient(
+    c,
+    night ? '#130e55' : p === 3 ? '#ec8b98' : '#53bded',
+    night ? '#fb52e6' : p === 3 ? '#ffedac' : '#eeffff',
+  );
+  disc(c, index ? 360 : 140, 96, 42, night ? '#b2fcff' : '#fff5ce');
+  if (p === 3) {
+    for (let j = 0; j < 3; j++) {
+      c.fillStyle = ['#de7f82', '#925e80', '#514977'][j];
+      c.beginPath();
+      c.moveTo(0, 320);
+      for (let i = 0; i <= 8; i++) c.lineTo(i * 64, 120 + j * 62 + 50 * Math.cos(i * 1.5 + j * 3 + index));
+      c.lineTo(512, 320);
+      c.fill();
+    }
+    return;
+  }
+  for (let j = 0; j < 2; j++)
+    for (let i = 0; i < 10; i++) {
+      const x = i * 56 - j * 28,
+        y = 54 + ((i * 71 + index * 39 + j * 32) % 115) + j * 92;
+      c.fillStyle = night ? ['#462483', '#18184b'][j] : ['#8bcfe4', '#4384ad'][j];
+      c.fillRect(x, y, 51, 320);
+      for (let k = 0; k < 3; k++)
+        for (let a = 0; a < 15; a++) {
+          c.fillStyle = night ? ['#7d61dc', '#fa7bdf', '#42ceff', '#221964'][(i + a * k + j) % 4] : '#c8f3ff';
+          c.fillRect(x + 5 + k * 15, y + 9 + a * 17, 9, 9);
+        }
+    }
+}
+function mural(c, p) {
+  c.textAlign = 'center';
+  if (p === 0) {
+    gradient(c, '#145861', '#103f51');
+    c.font = 'bold 48px Arial';
+    c.fillStyle = '#fff9dc';
+    c.fillText('Локальна мережа', 256, 68);
+    c.strokeStyle = '#b6e9dd';
+    c.lineWidth = 6;
+    for (let x of [106, 256, 406]) {
+      c.beginPath();
+      c.moveTo(256, 115);
+      c.lineTo(256, 171);
+      c.lineTo(x, 171);
+      c.lineTo(x, 216);
+      c.stroke();
+      c.strokeRect(x - 42, 216, 84, 54);
+      c.fillStyle = '#ffc252';
+      c.fillRect(x - 24, 282, 48, 7);
+    }
+    c.fillStyle = '#86f6bd';
+    c.fillRect(178, 101, 156, 42);
+    for (let i = 0; i < 6; i++) {
+      c.fillStyle = '#12515a';
+      c.fillRect(193 + i * 22, 113, 14, 16);
+    }
+  } else if (p === 1) {
+    gradient(c, '#0e1134', '#281459');
+    for (let side of [0, 1]) {
+      c.shadowBlur = 20;
+      c.shadowColor = c.strokeStyle = side ? '#ff43dd' : '#10eaff';
+      c.lineWidth = 9;
+      for (let x of [16, 43, 70]) {
+        c.beginPath();
+        c.moveTo(side ? 512 - x : x, 41);
+        c.lineTo(side ? 455 - x : x + 57, 160);
+        c.lineTo(side ? 512 - x : x, 279);
+        c.stroke();
+      }
+    }
+    c.font = 'italic 1000 136px Arial';
+    c.fillStyle = 'white';
+    c.fillText('GG', 256, 175);
+    c.font = 'bold 46px Arial';
+    c.fillStyle = '#6effff';
+    c.fillText('A R E N A', 256, 242);
+  } else if (p === 2) {
+    gradient(c, '#225144', '#133730');
+    c.strokeStyle = c.fillStyle = '#ffe5aa';
+    c.lineWidth = 5;
+    c.strokeRect(11, 11, 490, 298);
+    c.beginPath();
+    c.arc(248, 98, 66, 0, Math.PI);
+    c.fill();
+    c.beginPath();
+    c.arc(318, 118, 21, 0, 7);
+    c.stroke();
+    for (let i of [-1, 0, 1]) {
+      c.beginPath();
+      c.moveTo(248 + i * 29, 82);
+      c.bezierCurveTo(267 + i * 29, 59, 224 + i * 29, 61, 248 + i * 29, 34);
+      c.stroke();
+    }
+    c.font = 'italic bold 78px Georgia';
+    c.fillText('Кав’ярня', 256, 247);
+  } else if (p === 3) {
+    panorama(c, p, 1);
+    for (let x of [166, 338]) {
+      c.fillStyle = '#fff8df';
+      c.fillRect(x, 0, 9, 320);
+    }
+  } else {
+    gradient(c, '#123668', '#071934');
+    c.font = 'bold 43px Arial';
+    c.fillStyle = 'white';
+    c.fillText('DATA  /  LAB', 256, 69);
+    for (let i = 0; i < 15; i++) {
+      let h = 40 + ((i * 53) % 126);
+      c.fillStyle = i % 3 ? '#32e3cd' : '#639aff';
+      c.fillRect(41 + i * 29, 273 - h, 19, h);
     }
   }
+}
+function windows(p, frame) {
+  for (let [index, z] of [-2.1, 1.46].entries()) {
+    soft(root, frame, -5.91, 2.58, z, 0.17, 3.42, 3.4);
+    decal(root, 'view' + p + index, -5.81, 2.6, z, 3.2, 3.04, (c) => panorama(c, p, index), 'left');
+    for (let n of [-1, 0, 1]) box(root, frame, -5.76, 2.56, z + n * 1.56, 0.105, 3.17, 0.075);
+    box(root, frame, -5.74, 3.39, z, 0.1, 0.081, 3.2);
+    soft(root, frame, -5.71, 1, z, 0.48, 0.115, 3.42);
+    if (p === 2)
+      for (let i = 0; i < 10; i++) {
+        const color = i % 2 ? 0xe27144 : white;
+        box(root, color, -5.57, 3.98, z - 1.53 + i * 0.34, 0.73, 0.09, 0.341).rotation.z = -0.42;
+        soft(root, color, -5.24, 3.74, z - 1.53 + i * 0.34, 0.1, 0.27, 0.34);
+      }
+    if (p === 3)
+      for (let a of [-1, 1])
+        for (let j = 0; j < 4; j++)
+          cyl(
+            root,
+            -5.57 + 0.066 * (j % 2),
+            2.48,
+            z + a * (1.57 - j * 0.12),
+            0.105,
+            3.57,
+            j % 2 ? 0xc75d55 : 0xf38774,
+          );
+    if (p === 0 || p === 4) {
+      soft(root, p ? metal : wood, -5.72, 3.99, z, 0.145, 0.47, 3.39);
+      for (let i = 0; i < 7; i++)
+        box(root, p ? white : 0xffdfab, -5.636, 3.8 + i * 0.063, z, 0.037, 0.034, 3.34);
+    }
+    if (p !== 1) plant(root, -5.61, 1.06, z - 0.85, 0.6);
+    else box(root, index ? 0xff40ee : 0x32eaff, -5.456, 1, z, 0.03, 0.062, 3.42, false);
+  }
+}
+function cup(g, x, y, z, color = white) {
+  cyl(g, x, y + 0.122, z, 0.131, 0.235, color);
+  cyl(g, x, y + 0.241, z, 0.108, 0.009, 0x693721);
+  soft(g, color, x + 0.134, y + 0.135, z, 0.13, 0.113, 0.065);
+}
+function cafe() {
+  furnish(-1.28, -3.49, 2.16, 0.66, (g) => {
+    soft(g, 0x266f60, 0, 0.57, 0, 4.18, 1.13, 1.05);
+    for (let i = -12; i <= 12; i++) box(g, 0x479481, i * 0.16, 0.57, 0.542, 0.066, 0.98, 0.057);
+    soft(g, 0xa05531, 0, 1.15, 0, 4.32, 0.16, 1.25);
+    soft(g, 0xe2e1ca, -0.94, 1.68, 0, 1.43, 0.91, 0.69, 0.1);
+    soft(g, 0x352d31, -0.94, 1.64, 0.353, 1.25, 0.64, 0.08);
+    for (let x of [-1.27, -0.64]) {
+      cyl(g, x, 1.91, 0.436, 0.092, 0.185, metal);
+      cup(g, x, 1.23, 0.45);
+      cup(g, x, 2.14, 0, 0xfbcb70);
+    }
+    for (let i = 0; i < 2; i++) {
+      soft(g, white, 0.93, 1.27 + i * 0.47, 0, 1.59, 0.073, 0.85);
+      for (let k = -1; k <= 1; k++)
+        shape(g, ball, i ? 0xe98d3e : 0x884126, 0.93 + k * 0.48, 1.425 + i * 0.47, 0, 0.223, 0.127, 0.235);
+    }
+    for (let x of [0.22, 1.65]) box(g, wood, x, 1.52, 0, 0.065, 0.54, 0.77);
+  });
+  for (let [x, z] of [
+    [-3.26, 4.12],
+    [1.43, 4.12],
+    [2.4, -2.71],
+    [-4.14, -1.46],
+  ]) {
+    furnish(x, z, 1.49, 0.89, (g) => {
+      cyl(g, 0, 0.09, 0, 0.41, 0.13, navy);
+      cyl(g, 0, 0.51, 0, 0.086, 0.9, navy);
+      cyl(g, 0, 0.97, 0, 0.82, 0.135, 0x9c5538);
+      cyl(g, 0, 1.044, 0, 0.814, 0.043, 0xffbd73);
+      for (let a of [-1, 1]) {
+        const chair = group(g, a * 1.093, 0, 0);
+        chair.rotation.y = (a * Math.PI) / 2;
+        chair.scale.setScalar(0.86);
+        seat(chair, 0, 0, a === 1 ? 0xe26b42 : 0x2f9782);
+        cup(g, a * 0.49, 1.07, 0.12 * a);
+      }
+      plant(g, 0, 1.07, 0, 0.41);
+    });
+  }
+}
+function lounge() {
+  furnish(-0.22, 4.07, 2.9, 1.72, (g) => {
+    g.rotation.y = Math.PI;
+    decal(
+      g,
+      'rug',
+      0,
+      0.019,
+      0,
+      5.58,
+      3.37,
+      (c) => {
+        c.fillStyle = '#ffecd8';
+        c.fillRect(0, 0, 512, 320);
+        c.strokeStyle = '#d48166';
+        c.lineWidth = 6;
+        c.strokeRect(12, 12, 488, 296);
+        for (let x = 35; x < 500; x += 37)
+          for (let y = 38; y < 300; y += 41) {
+            c.beginPath();
+            c.moveTo(x - 12, y);
+            c.lineTo(x, y - 14);
+            c.lineTo(x + 12, y);
+            c.lineTo(x, y + 14);
+            c.closePath();
+            c.stroke();
+          }
+      },
+      'floor',
+    );
+    soft(g, 0x236779, 0, 0.43, 0.83, 4.21, 0.64, 1.36, 0.22);
+    soft(g, 0x318990, 0, 1.02, 1.33, 4.18, 1.18, 0.5, 0.21);
+    for (let i = -1; i <= 1; i++) soft(g, 0x62bab7, i * 1.19, 0.76, 0.62, 1.16, 0.32, 1, 0.135);
+    for (let a of [-1, 1]) {
+      soft(g, 0x328f96, a * 1.99, 0.78, 0.8, 0.41, 0.91, 1.43, 0.17);
+      soft(g, a === 1 ? 0xffbd41 : 0xff7f63, a * 1.37, 1.27, 0.93, 0.74, 0.68, 0.265, 0.13).rotation.z =
+        0.27 * a;
+    }
+    cyl(g, 0, 0.34, -0.83, 0.31, 0.66, 0x97573d);
+    cyl(g, 0, 0.69, -0.83, 0.82, 0.11, wood);
+    plant(g, -0.27, 0.75, -0.86, 0.47);
+    cup(g, 0.37, 0.75, -0.84);
+    cyl(g, -2.55, 0.1, 1, 0.32, 0.12, navy);
+    cyl(g, -2.55, 1.22, 1, 0.037, 2.29, navy);
+    cyl(g, -2.55, 2.39, 1, 0.43, 0.61, 0xffcd77);
+  });
+  furnish(-1.36, -3.87, 1.86, 0.51, (g) => {
+    soft(g, 0x97573d, 0, 0.51, 0, 3.68, 0.92, 0.92);
+    for (let i of [-1, 0, 1]) {
+      soft(g, wood, 1.19 * i, 0.52, 0.45, 1.13, 0.77, 0.08);
+      cyl(g, 1.19 * i, 0.6, 0.53, 0.057, 0.08, navy).rotation.x = 1.57;
+    }
+    plant(g, -1.2, 1, 0, 0.85);
+    for (let i = 0; i < 3; i++) box(g, [navy, white, 0xdb7751][i], 1, 1.06 + i * 0.12, 0, 0.72, 0.12, 0.5);
+  });
+}
+function office() {
+  furnish(-0.36, 4.03, 2.35, 1.53, (g) => {
+    for (let x of [-1.42, 1.42]) soft(g, navy, x, 0.46, 0, 0.24, 0.92, 1.15);
+    soft(g, white, 0, 0.96, 0, 4.54, 0.16, 1.43, 0.08);
+    for (let x of [-1.48, 0, 1.48])
+      for (let a of [-1, 1]) {
+        const chair = group(g, x, 0, a * 1.1);
+        chair.rotation.y = a === 1 ? 0 : Math.PI;
+        seat(chair, 0, 0, 0x226d95);
+      }
+    for (let x of [-1.37, 1.37]) {
+      soft(g, metal, x, 1.08, 0.2, 0.89, 0.065, 0.53);
+      soft(g, navy, x, 1.39, -0.07, 0.89, 0.6, 0.068).rotation.x = -0.15;
+      box(g, 0x32cde1, x, 1.4, -0.021, 0.79, 0.49, 0.01, false).rotation.x = -0.15;
+    }
+    plant(g, 0, 1.05, 0, 0.59);
+  });
+}
+
+const fan = new T.TorusGeometry(1, 0.17, 5, 16);
+function roomModel() {
+  furnishings.length = 0;
+  const p = project.place,
+    wall = loc()[6],
+    club = p === 1,
+    frame = [white, 0x161437, 0x286350, 0xffefdb, 0x355471][p];
+  const edge = [0xca8850, 0x14132e, 0xa64f2a, 0xb97457, 0x354763][p];
+  soft(root, edge, 0, -0.24, 0.39, 12.4, 0.49, 11.55, 0.18);
+  soft(root, club ? 0x783ada : p === 4 ? metal : 0xf6bd77, 0, -0.104, 0.39, 12.32, 0.2, 11.49, 0.09);
+  const tile = [null, [0x242343, 0x27264b], [0xfce4b8, 0xe1976e], null, [0x8198b2, 0x8fa7be]][p];
+  if (tile) {
+    for (let i = 0; i < 12; i++)
+      for (let j = 0; j < 11; j++)
+        box(root, tile[(i + j) % 2], (i - 5.5) * 1.01, -0.016, 0.39 + (j - 5) * 1.026, 1, 0.052, 1.016);
+  } else
+    for (let i = 0; i < 23; i++) {
+      let x = -6.06;
+      for (let j = 0; x < 6.05; j++) {
+        const w = Math.min(6.06 - x, j === 0 ? 1.56 + (i % 3) * 1.24 : 4.1);
+        box(
+          root,
+          [0xe4aa73, 0xeab681, 0xeebb8a, 0xe8af7c, 0xe7b27b][(i * 3 + j * 2) % 5],
+          x + w / 2,
+          -0.016,
+          i * 0.49 - 5.01,
+          w - 0.009,
+          0.052,
+          0.481,
+        );
+        x += w;
+      }
+    }
   soft(root, wall, 0, 2.27, -5.24, 12.32, 4.54, 0.23, 0.07);
   soft(root, wall, -6.05, 2.27, 0.38, 0.23, 4.54, 11.45, 0.07).castShadow = false;
-  soft(root, 0xc8f6ef, -6.05, 4.54, 0.38, 0.26, 0.09, 11.46);
-  soft(root, 0xd6fff9, 0, 4.54, -5.24, 12.32, 0.09, 0.26);
-  box(root, white, 0, 0.14, -5.08, 12, 0.28, 0.087);
-  box(root, white, -5.89, 0.14, 0.32, 0.09, 0.28, 11.2);
-  for (let z of [-2.1, 1.46]) {
-    soft(root, white, -5.91, 2.58, z, 0.17, 3.42, 3.4);
-    decal(
-      root,
-      'yard' + club,
-      -5.81,
-      2.6,
-      z,
-      3.2,
-      3.04,
-      club ? (c) => gradient(c, '#3a3082', '#ed8ad0') : yard,
-      'left',
-    );
-    for (let n of [-1, 0, 1]) box(root, white, -5.76, 2.56, z + n * 1.56, 0.105, 3.17, 0.075);
-    box(root, white, -5.74, 3.39, z, 0.1, 0.081, 3.2);
-    soft(root, white, -5.71, 1, z, 0.48, 0.115, 3.42);
-    soft(root, 0xe9b778, -5.72, 3.99, z, 0.145, 0.47, 3.39);
-    for (let i = 0; i < 7; i++) box(root, 0xffdfab, -5.636, 3.8 + i * 0.063, z, 0.037, 0.034, 3.34);
-    plant(root, -5.61, 1.06, z - 0.85, 0.6);
-    for (let i = 0; i < 17; i++) soft(root, white, -5.74, 0.46, z - 1.28 + i * 0.16, 0.18, 0.69, 0.14, 0.04);
+
+  soft(root, frame, -6.05, 4.54, 0.38, 0.26, 0.09, 11.46);
+  soft(root, frame, 0, 4.54, -5.24, 12.32, 0.09, 0.26);
+  box(root, frame, 0, 0.14, -5.08, 12, 0.28, 0.087);
+  box(root, frame, -5.89, 0.14, 0.32, 0.09, 0.28, 11.2);
+  windows(p, frame);
+  if (club) {
+    for (let y of [0.32, 4.42]) {
+      box(root, 0xfd45ff, 0, y, -5.091, 12, 0.054, 0.06, false);
+      box(root, 0x24ffff, -5.896, y, 0.34, 0.06, 0.054, 11.13, false);
+    }
+    box(root, 0x34ffff, 0, -0.19, 6.163, 12, 0.055, 0.023, false);
+    box(root, 0xfd45ff, 6.203, -0.19, 0.39, 0.023, 0.055, 11.23, false);
+    for (let a of [-1, 1]) {
+      const light = new T.PointLight(a === 1 ? 0xff1fca : 0x146bff, 23, 7);
+      light.position.set(a * 3, 3.44, -2.65);
+      root.add(light);
+    }
   }
-  soft(root, 0xb4b9c3, -0.96, 2.73, -5.03, 4.06, 2.03, 0.15);
-  soft(root, white, -0.96, 2.73, -4.95, 3.94, 1.89, 0.08);
-  soft(root, 0x9daabb, -0.96, 1.7, -4.88, 4.13, 0.08, 0.25);
-  for (let i = 0; i < 3; i++)
-    cyl(root, -2.8 + i * 0.33, 1.77, -4.8, 0.036, 0.29, [0xf65b48, 0x3383fc, 0x464446][i]).rotation.z = 1.57;
-  let clock = group(root, -0.96, 4.1, -4.99);
-  cyl(clock, 0, 0, 0, 0.355, 0.12, white).rotation.x = Math.PI / 2;
-  decal(
-    clock,
-    'dial',
-    0,
-    0,
-    0.07,
-    0.655,
-    0.655,
-    (c) => {
-      c.scale(1, 0.625);
-      c.translate(256, 256);
-      c.fillStyle = '#3c3247';
-      for (let i = 0; i < 12; i++) {
-        c.rotate(Math.PI / 6);
-        c.fillRect(-6, -222, 13, 34);
-      }
-      c.rotate(-0.79);
-      c.fillRect(-10, -137, 20, 150);
-      c.rotate(1.93);
-      c.fillRect(-9, -190, 18, 202);
-    },
-    'front',
-    true,
-  );
-  const shelf = group(root, -4.1, 0, -4.83);
-  box(shelf, 0xb17746, 0, 2.2, 0, 1.34, 2.5, 0.21);
-  for (let n = 0; n < 4; n++) {
-    box(shelf, wood, 0, 1 + n * 0.8, 0.2, 1.43, 0.085, 0.51);
-    if (n < 3)
-      for (let j = 0; j < 6; j++) {
-        let h = 0.39 + ((j + n) % 3) * 0.091;
-        box(
-          shelf,
-          [0x6351bc, 0x31b07f, 0xff9e35, 0xffefaf, 0xed5a56][(n + j) % 5],
-          -0.5 + j * 0.183,
-          1.05 + n * 0.8 + h / 2,
-          0.24,
-          0.16,
-          h,
-          0.32,
-        );
-      }
-  }
-  plant(shelf, 0.1, 3.46, 0.2, 0.61);
-  if (!clearView() && clearArea(-2.3, -3.68, 1.45, 0.96) && of('pc').length && (!tool || tool === 'cable')) {
-    const t = group(root, -2.3, 0, -3.51);
-    desk(t, 2.87);
-    soft(t, wood, 0, 0.51, 0.34, 2.61, 0.71, 0.12);
-    soft(t, 0x424254, -0.18, 1.49, 0.02, 1.21, 0.75, 0.1);
-    cyl(t, -0.18, 1.15, 0.04, 0.063, 0.42, navy);
-    soft(t, 0x8a8e99, -0.18, 1, 0.04, 0.55, 0.05, 0.35);
-    plant(t, -1.05, 0.97, 0.06, 0.49);
+  soft(root, p === 2 ? wood : frame, -0.96, 2.73, -5.03, 4.06, 2.03, 0.15);
+  decal(root, 'mural' + p, -0.96, 2.73, -4.947, 3.89, 1.87, (c) => mural(c, p));
+  if (!p) {
+    soft(root, 0x9daabb, -0.96, 1.7, -4.88, 4.13, 0.08, 0.25);
     for (let i = 0; i < 3; i++)
-      box(t, [0x8d5ee0, 0xfffaf0, 0xf9a332][i], 0.84, 1 + i * 0.082, 0.17, 0.58, 0.08, 0.45);
-    const chair = group(t, 0, 0, -0.72);
-    chair.rotation.y = Math.PI;
-    seat(chair, 0, 0, 0x9460da);
+      cyl(root, -2.8 + i * 0.33, 1.77, -4.8, 0.036, 0.29, [0xf65b48, 0x3383fc, 0x464446][i]).rotation.z =
+        1.57;
+    let clock = group(root, -0.96, 4.1, -4.99);
+    cyl(clock, 0, 0, 0, 0.355, 0.12, white).rotation.x = Math.PI / 2;
+    decal(
+      clock,
+      'dial',
+      0,
+      0,
+      0.07,
+      0.655,
+      0.655,
+      (c) => {
+        c.scale(1, 0.625);
+        c.translate(256, 256);
+        c.fillStyle = '#3c3247';
+        for (let i = 0; i < 12; i++) {
+          c.rotate(Math.PI / 6);
+          c.fillRect(-6, -222, 13, 34);
+        }
+        c.rotate(-0.79);
+        c.fillRect(-10, -137, 20, 150);
+        c.rotate(1.93);
+        c.fillRect(-9, -190, 18, 202);
+      },
+      'front',
+      true,
+    );
   }
-  if (!clearView() && clearArea(-5.37, 4.97, 0.5, 0.5)) plant(root, -5.37, 0, 4.97, 1.39);
-  if (!clearView() && clearArea(5.42, 5.29, 0.38, 0.38)) plant(root, 5.42, 0, 5.29, 0.94);
-  if (!clearView() && clearArea(1.65, -4.62, 0.4, 0.42)) plant(root, 1.65, 0, -4.62, 0.97);
+  if (p === 4) {
+    soft(root, navy, -4.1, 2.58, -4.87, 1.44, 2.66, 0.41);
+    for (let i = 0; i < 8; i++) {
+      const y = 1.48 + i * 0.315;
+      box(root, 0x11172a, -4.1, y, -4.65, 1.27, 0.252, 0.06);
+      for (let j = 0; j < 5; j++)
+        box(root, j === 0 ? 0x34ffa2 : 0x41bfff, -4.58 + 0.156 * j, y, -4.613, 0.078, 0.06, 0.018, false);
+    }
+    office();
+  } else if (club) {
+    for (let j = 0; j < 3; j++) {
+      const y = 1.78 + j * 0.8;
+      soft(root, navy, -4.11, y, -4.83, 1.36, 0.094, 0.51);
+      box(root, j % 2 ? 0xff45ef : 0x37edff, -4.11, y, -4.56, 1.36, 0.045, 0.022, false);
+      const gold = [0xcb784c, 0xdbe7ff, 0xffb219][j];
+      cyl(root, -4.1, y + 0.14, -4.76, 0.18, 0.16, navy);
+      cyl(root, -4.1, y + 0.32, -4.76, 0.064, 0.25, gold);
+      shape(root, ball, gold, -4.1, y + 0.52, -4.76, 0.273, 0.213, 0.208);
+      for (let a of [-1, 1]) shape(root, fan, gold, -4.1 + 0.26 * a, y + 0.53, -4.76, 0.117, 0.13, 0.1);
+    }
+  } else {
+    if (p === 2) cafe();
+    if (p === 3) lounge();
+    const shelf = group(root, -4.1, 0, -4.83);
+    box(shelf, 0xb17746, 0, 2.2, 0, 1.34, 2.5, 0.21);
+    for (let n = 0; n < 4; n++) {
+      box(shelf, wood, 0, 1 + n * 0.8, 0.2, 1.43, 0.085, 0.51);
+      if (n < 3)
+        for (let j = 0; j < 6; j++) {
+          let h = 0.39 + ((j + n) % 3) * 0.091;
+          box(
+            shelf,
+            [0x6351bc, 0x31b07f, 0xff9e35, 0xffefaf, 0xed5a56][(n + j) % 5],
+            -0.5 + j * 0.183,
+            1.05 + n * 0.8 + h / 2,
+            0.24,
+            0.16,
+            h,
+            0.32,
+          );
+        }
+    }
+    plant(shelf, 0.1, 3.46, 0.2, 0.61);
+  }
+  if (!p && of('pc').length)
+    furnish(-2.3, -3.51, 1.52, 1.19, (t) => {
+      desk(t, 2.87);
+      soft(t, wood, 0, 0.51, 0.34, 2.61, 0.71, 0.12);
+      soft(t, 0x424254, -0.18, 1.49, 0.02, 1.21, 0.75, 0.1);
+      cyl(t, -0.18, 1.15, 0.04, 0.063, 0.42, navy);
+      soft(t, 0x8a8e99, -0.18, 1, 0.04, 0.55, 0.05, 0.35);
+      plant(t, -1.05, 0.97, 0.06, 0.49);
+      for (let i = 0; i < 3; i++)
+        box(t, [0x8d5ee0, 0xfffaf0, 0xf9a332][i], 0.84, 1 + i * 0.082, 0.17, 0.58, 0.08, 0.45);
+      const chair = group(t, 0, 0, -0.72);
+      chair.rotation.y = Math.PI;
+      seat(chair, 0, 0, 0x9460da);
+    });
+  if (club) return;
+  for (let [x, z, r, size] of [
+    [-5.37, 4.97, 0.5, 1.39],
+    [5.42, 5.29, 0.38, 0.94],
+    [p === 2 ? 4.51 : 1.65, -4.62, 0.42, 0.97],
+  ])
+    furnish(x, z, r, r, (g) => plant(g, 0, 0, 0, size));
   for (let j of [0, 1])
     decal(
       root,
@@ -710,7 +1062,11 @@ function device3(d) {
       'floor',
     );
     shape(g, ball, navy, 0.394, 1.025, 0.309, 0.079, 0.065, 0.133);
-    seat(g, -0.11, 1.03, chair, club);
+    if (club) {
+      chair = d.n % 2 ? 0x46faff : 0xff4aea;
+      for (let y of [1.53, 1.717]) shape(g, fan, chair, 0.675, y, 0.222, 0.079, 0.079, 0.079, false);
+    }
+    seat(g, -0.11, 1.03, [chair, chair, 0x258275, 0xbc6961, 0x345572][project.place], club);
     high = 1.99;
   } else if (t === 'isp') {
     soft(g, white, 0, 1.16, -0.49, 0.7, 0.8, 0.55);
@@ -895,7 +1251,12 @@ function fits(d) {
   );
 }
 function clearArea(x, z, w, h) {
-  return !nodes().some((d) => intersects({ x, z, w, h, rack: false, u: [1, 0], v: [0, 1] }, footprint(d)));
+  return !nodes().some((d) => {
+    const f = footprint(d);
+    return (
+      (!f.rack || wallBounds(d)[3] < 2) && intersects({ x, z, w, h, rack: f.rack, u: [1, 0], v: [0, 1] }, f)
+    );
+  });
 }
 function drawGrid() {
   const pts = [];
@@ -1205,13 +1566,7 @@ function deskBlocks() {
       list.push([x, z, 0.49, 0.45, f.u[0], f.u[1]]);
     }
   }
-  if (of('pc').length && clearArea(-2.3, -3.68, 1.45, 0.96)) list.push([-2.3, -3.51, 1.52, 0.95, 1, 0]);
-  for (const [x, z, r] of [
-    [-5.37, 4.97, 0.5],
-    [5.42, 5.29, 0.38],
-    [1.65, -4.62, 0.42],
-  ])
-    if (!clearView() && clearArea(x, z, r, r)) list.push([x, z, r, r, 1, 0]);
+  list.push(...furnishings);
   return list;
 }
 // Rasterize once per arrangement, then search along four axes with a bend penalty.
@@ -1408,7 +1763,17 @@ function wiring(d) {
   const highlight = active ? laying.trace : !laying && !tool && selected === d.id;
   wire(
     pts,
-    active ? 0x9a36ff : highlight ? 0x007cdb : online(d) ? (p.t === 'isp' ? 0xff9135 : 0x2260c9) : 0xd77434,
+    active
+      ? 0x9a36ff
+      : highlight
+        ? 0x007cdb
+        : online(d)
+          ? p.t === 'isp'
+            ? 0xff9135
+            : project.place === 1
+              ? 0x66cfff
+              : 0x2260c9
+          : 0xd77434,
     highlight,
   );
   if (active) {
