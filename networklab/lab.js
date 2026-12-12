@@ -23,7 +23,7 @@ const scenarios = [
   [
     '',
     'Кав’ярня',
-    'Каси й принтер для чеків під’єднують до роутера. Для відвідувачів налаштовують окрему мережу Wi-Fi.',
+    'Каси й принтер під’єднують до мережі. Для оплати карткою можна додати платіжний термінал, а для гостей — Wi-Fi.',
     2,
     1,
     1,
@@ -62,6 +62,18 @@ const types = {
     'Розширює мережу. Один із 16 портів займе кабель до роутера чи іншого комутатора.',
     15,
     '#a2b6fc',
+  ],
+  pos: [
+    'Каса',
+    'Каса надсилає дані про продажі через інтернет. З’єднайте її порт LAN з роутером або комутатором.',
+    0,
+    '#65dcc4',
+  ],
+  pay: [
+    'Термінал',
+    'Платіжний термінал потребує інтернету для оплати карткою. Під’єднайте його до роутера або комутатора через LAN.',
+    0,
+    '#ffba5e',
   ],
   pc: [
     'Комп’ютер',
@@ -111,6 +123,8 @@ const icon = (k, n = 18) =>
   '"/></svg>';
 const art = {
   isp: '<path fill="#9adaff" d="M14 36a10 10 0 1 1 0-20 14 14 0 0 1 27 1A10 10 0 1 1 43 36Z"/>',
+  pos: '<rect x="6" y="28" width="44" height="14" rx="3" fill="#464361"/><path d="M14 34h28" stroke="white"/><rect x="7" y="4" width="33" height="23" rx="4" fill="#34324a"/><path fill="#69e0c7" d="M11 8h25v15H11z"/><path d="M15 13h8m-8 5h15"/><path fill="white" d="M40 28V14h11v14z"/>',
+  pay: '<rect x="12" y="3" width="32" height="40" rx="6" fill="#484564"/><rect x="16" y="7" width="24" height="14" rx="2" fill="#89eddd"/><path stroke="white" d="M19 26h3m5 0h3m5 0h3M19 31h3m5 0h3m5 0h3"/><path stroke="#ff807d" d="M19 37h5"/><path stroke="#68f5be" d="M31 37h7"/>',
   pc: '<path fill="#aaa0cc" d="M21 29h7v9h9v4H12v-4h9z"/><rect x="4" y="5" width="42" height="28" rx="4" fill="#47445f"/><path fill="#67c5ff" d="M8 9h34v20H8z"/><path stroke="white" d="m13 19 6-6m-4 12 7-7"/><rect x="39" y="15" width="14" height="26" rx="3" fill="#625c89"/><circle cx="46" cy="33" r="3" fill="#72ffd9"/>',
   print:
     '<rect x="6" y="14" width="44" height="23" rx="5" fill="#8a87af"/><path fill="#fff" d="M13 19V4h30v15zM15 30h26l4 12H11z"/><path d="M10 29h36M19 10h17M19 14h11"/><circle fill="#6efbbb" cx="43" cy="24" r="2"/>',
@@ -155,15 +169,12 @@ const nodes = () => project.devices,
   of = (t) => nodes().filter((d) => d.t === t),
   kids = (d) => nodes().filter((x) => x.up === d.id),
   name = (d) =>
-    d.t === 'pc'
-      ? (project.place === 2 ? 'Каса ' : 'ПК ') + String(d.n).padStart(2, '0')
+    ['pos', 'pc'].includes(d.t)
+      ? (d.t === 'pos' ? 'Каса ' : 'ПК ') + String(d.n).padStart(2, '0')
       : types[d.t][0] + (of(d.t).length > 1 ? ' ' + d.n : '');
+const lanDevices = ['sw', 'pc', 'pos', 'pay', 'print', 'ap'];
 const allows = (a, b) =>
-  (
-    ({ isp: ['onu'], onu: ['router'], router: ['sw', 'pc', 'print', 'ap'], sw: ['sw', 'pc', 'print', 'ap'] })[
-      a.t
-    ] || []
-  ).includes(b.t);
+  (({ isp: ['onu'], onu: ['router'], router: lanDevices, sw: lanDevices })[a.t] || []).includes(b.t);
 function online(d) {
   let seen = new Set();
   while (d && !seen.has(d.id)) {
@@ -200,7 +211,13 @@ function add(t, c, r) {
   return d;
 }
 function example(place = 0, empty = false) {
-  project = { format: 'edvault-network-1', place, author: '', devices: [] };
+  project = {
+    format: 'edvault-network-1',
+    place,
+    author: '',
+    devices: [],
+    ...(place === 2 ? { cafeVersion: 2 } : {}),
+  };
   let last = add('isp', 0, 0);
   if (!empty) {
     for (let [i, t] of ['onu', 'router', 'sw'].entries()) {
@@ -211,7 +228,11 @@ function example(place = 0, empty = false) {
     for (let i = 0; i < loc()[4]; i++) attach(last, add('print', 4, i + 1));
     let cols = place === 1 || place === 4 ? [0, 1, 2, 3] : loc()[3] === 2 ? [1, 3] : [1, 2, 3];
     for (let i = 0; i < loc()[3]; i++) {
-      let d = add('pc', cols[i % cols.length], (loc()[3] === 2 ? 2 : 1) + Math.floor(i / cols.length));
+      let d = add(
+        place === 2 ? 'pos' : 'pc',
+        cols[i % cols.length],
+        (loc()[3] === 2 ? 2 : 1) + Math.floor(i / cols.length),
+      );
       if (i !== (loc()[3] > 3 ? 3 : 1)) attach(last, d);
     }
   }
@@ -245,14 +266,22 @@ function diagnostics() {
       checks.push([
         label,
         ok >= n && ok === a.length,
-        t === 'pc' || t === 'print' ? ok + ' / ' + Math.max(n, a.length) : '',
+        ['pc', 'pos', 'pay', 'print'].includes(t) ? ok + ' / ' + Math.max(n, a.length) : '',
       ]);
-      if (a.length < n) fail.push({ t, msg: 'Додайте ' + types[t][0].toLowerCase() + '. ' + types[t][1] });
+      if (a.length < n)
+        fail.push({
+          t,
+          msg: 'Додайте ' + (t === 'pos' ? 'касу' : types[t][0].toLowerCase()) + '. ' + types[t][1],
+        });
     };
   need('onu', 1, 'Оптичний термінал');
   need('router', 1, 'Інтернет');
   if (loc()[3] + loc()[4] > 4 || of('sw').length) need('sw', 1, 'Комутатор');
-  need('pc', loc()[3], project.place === 2 ? 'Каси' : 'Комп’ютери');
+  if (project.place === 2) {
+    need('pos', loc()[3], 'Каси');
+    if (of('pay').length) need('pay', of('pay').length, 'Платіжні термінали');
+    if (of('pc').length) need('pc', of('pc').length, 'Комп’ютери');
+  } else need('pc', loc()[3], 'Комп’ютери');
   if (loc()[4] || of('print').length) need('print', loc()[4], 'Принтер');
   const radio = nodes().filter((d) => ['ap', 'router'].includes(d.t) && online(d));
   if (loc()[5] || of('ap').length) checks.push(['Wi-Fi', !!radio.length && of('ap').every(online), '']);
@@ -280,7 +309,7 @@ function choose(id) {
       return message('Оберіть сумісний пристрій праворуч або змініть перше гніздо.');
     return portDialog(d);
   } else if (tool && !teacher) return message('Виберіть вільне місце.');
-  else if (!teacher && !d.up && d.t !== 'isp' && ['pc', 'ap', 'print'].includes(d.t)) {
+  else if (!teacher && !d.up && d.t !== 'isp' && ['pc', 'pos', 'pay', 'ap', 'print'].includes(d.t)) {
     selected = id;
     render();
     return portDialog(d);
@@ -1064,6 +1093,62 @@ function roomModel() {
       true,
     );
 }
+function checkout(g, d, on, led) {
+  const register = d.t === 'pos';
+  const base = register ? 1.51 : 0.67;
+  soft(g, 0x262639, 0, 1.14, 0, base, 0.34, register ? 0.88 : 0.814, 0.057);
+  box(g, led, base / 2 - 0.12, 1.15, register ? 0.445 : 0.412, 0.11, 0.049, 0.018, false);
+  if (register) {
+    soft(g, 0x545268, -0.044, 1.14, 0.447, 1.14, 0.2, 0.035);
+    soft(g, metal, -0.044, 1.14, 0.478, 0.49, 0.045, 0.054);
+    soft(g, navy, -0.18, 1.52, -0.13, 0.24, 0.55, 0.15);
+    soft(g, navy, -0.18, 1.84, -0.09, 1.09, 0.77, 0.105, 0.05);
+    soft(g, white, 0.538, 1.49, -0.02, 0.335, 0.36, 0.55);
+    box(g, navy, 0.538, 1.674, -0.033, 0.26, 0.017, 0.079);
+    box(g, white, 0.538, 1.81, -0.033, 0.213, 0.28, 0.015);
+    for (let i = 0; i < 4; i++) box(g, metal, 0.538, 1.91 - i * 0.053, -0.022, 0.145, 0.014, 0.006);
+  }
+  const pad = group(g, register ? -0.18 : 0, 1.33, register ? 0.26 : 0.177);
+  if (!register) pad.rotation.x = -0.15;
+  const cols = register ? 7 : 3;
+  for (let row = 0; row < 3; row++)
+    for (let i = 0; i < cols; i++) {
+      const color = row === 2 && i === cols - 1 ? 0x41d4ad : row === 2 && i === 0 ? 0xff7765 : white;
+      soft(
+        pad,
+        color,
+        (i - (cols - 1) / 2) * (register ? 0.117 : 0.174),
+        0,
+        (row - 1) * (register ? 0.086 : 0.132),
+        register ? 0.098 : 0.142,
+        0.052,
+        register ? 0.067 : 0.106,
+        0.014,
+      );
+    }
+  const displayPanel = register ? g : group(g, 0, 1.345, -0.201);
+  if (!register) displayPanel.rotation.x = -Math.PI / 2;
+  decal(
+    displayPanel,
+    name(d) + '-checkout-' + on,
+    register ? -0.18 : 0,
+    register ? 1.84 : 0,
+    register ? -0.034 : 0,
+    register ? 0.985 : 0.54,
+    register ? 0.666 : 0.338,
+    (c) => {
+      gradient(c, on ? '#00615d' : '#854128', on ? '#133541' : '#422741');
+      c.textAlign = 'center';
+      c.fillStyle = 'white';
+      c.font = 'bold 84px Arial';
+      c.fillText(register ? name(d) : 'Оплата', 256, 115, 460);
+      c.fillStyle = on ? '#75ffda' : '#ffcf7e';
+      c.font = 'bold 53px Arial';
+      c.fillText(on ? 'Є зв’язок' : 'Без зв’язку', 256, 211, 460);
+      for (let i = 0; i < 4; i++) c.fillRect(162 + i * 51, 279 - i * 10, 32, 14 + i * 10);
+    },
+  );
+}
 function device3(d) {
   const { x, y, z, rack } = anchor(d),
     g = group(root, x, 0, z),
@@ -1121,7 +1206,10 @@ function device3(d) {
       soft(g, 0xb4cbd1, 0, y - 0.08, 0, 1.57, 0.15, 1.06, 0.045);
       for (let a of [-1, 1]) box(g, 0x738b9d, a * 0.618, y - 0.24, -0.44, 0.073, 0.4, 0.08);
     } else desk(g, 1.74);
-    if (t === 'print') {
+    if (t === 'pos' || t === 'pay') {
+      checkout(g, d, on, led);
+      high = t === 'pos' ? 2.25 : 1.65;
+    } else if (t === 'print') {
       soft(g, 0x656a82, 0, 1.27, 0, 1.35, 0.52, 0.88);
       soft(g, white, 0, 1.54, 0, 1.38, 0.16, 0.89);
       box(g, white, 0, 1.76, -0.31, 0.87, 0.51, 0.058);
@@ -1224,7 +1312,7 @@ function anchor(d) {
     d.r === 0 &&
     d.c >= 2 &&
     ['onu', 'router', 'sw', 'ap'].includes(d.t) &&
-    !nodes().some((x) => !Number.isFinite(x.x) && x.r === 0 && x.c >= 2 && ['pc', 'print'].includes(x.t));
+    !nodes().some((x) => !Number.isFinite(x.x) && x.r === 0 && x.c >= 2 && rear(x));
   return rack
     ? { x: [1.98, 3.46, 5.05][d.c - 2], z: -4.56, y: 2.51, rack }
     : { ...spot(d.c, d.r), rack: false, y: 0.97 };
@@ -1367,6 +1455,10 @@ function localJack(d, i) {
       return [0, 1.14, -0.15];
     case 'pc':
       return [0.675, 1.41, -0.501];
+    case 'pos':
+      return [0, 1.137, -0.446];
+    case 'pay':
+      return [0, 1.13, -0.414];
     case 'print':
       return [0.32, 1.26, -0.464];
     case 'ap':
@@ -1377,7 +1469,7 @@ function localJack(d, i) {
       return [(i - (d.t === 'onu' ? 0.5 : 2)) * (d.t === 'onu' ? 0.35 : 0.219), y + 0.24, 0.39];
   }
 }
-const rear = (d) => ['pc', 'print'].includes(d.t),
+const rear = (d) => ['pc', 'pos', 'pay', 'print'].includes(d.t),
   jack = (d, i) => localWorld(d, ...localJack(d, i));
 function jackDetails(d, g) {
   const t = d.t,
@@ -2211,7 +2303,9 @@ function drawZoom(k) {
     w = W.clientWidth,
     h = W.clientHeight;
   const target = Math.max(
-    { pc: 0.82, print: 1.63, isp: 1.14, sw: 1.81, router: 1.59, onu: 1.56, ap: 1.36 }[d.t],
+    { pc: 0.82, pos: 1.51, pay: 0.95, print: 1.63, isp: 1.14, sw: 1.81, router: 1.59, onu: 1.56, ap: 1.36 }[
+      d.t
+    ],
     ((d.t === 'pc' ? 0.93 : 1.02) * w) / Math.max(180, h - 145),
   );
   const size = (defaultSize() / zoom) * Math.pow((target * zoom) / defaultSize(), k);
@@ -3115,7 +3209,14 @@ function suggest(d) {
   return optionsFor(d).find((x) => online(x) && allows(x, d));
 }
 function readyButton(d) {
-  return teacher ? '' : btn('openPort:' + d.id, 'plug', 'Під’єднати ' + name(d), 'btn primary wide quickBtn');
+  return teacher
+    ? ''
+    : btn(
+        'openPort:' + d.id,
+        'plug',
+        'Під’єднати ' + (d.t === 'pos' ? name(d).replace('Каса', 'касу') : name(d)),
+        'btn primary wide quickBtn',
+      );
 }
 function noLink(d) {
   if (d.up && !types[d.t][2]) return name(d) + ' вже має кабель. Виберіть інший пристрій.';
@@ -3649,6 +3750,7 @@ function render() {
       '<p style="font-size:12px">Лише<br>перегляд</p></div>'
     : Object.keys(types)
         .slice(1)
+        .filter((k) => project.place === 2 || !['pos', 'pay'].includes(k))
         .map(
           (k) =>
             '<button class="tool ' +
@@ -3822,11 +3924,17 @@ function validate(p) {
     throw Error();
   validateDucts(p);
   let ds = p.devices;
+  // Earlier café files stored cash registers as PCs. Keep their IDs and cables.
+  if (p.place === 2 && p.cafeVersion === undefined) {
+    for (const d of ds) if (d.t === 'pc') d.t = 'pos';
+    p.cafeVersion = 2;
+  }
   if (ds.filter((x) => x.t === 'isp').length !== 1 || ds.some((x) => x.id >= Number.MAX_SAFE_INTEGER))
     throw Error();
   for (let d of ds) {
     if (
       !Object.keys(types).slice(0, -1).includes(d.t) ||
+      (p.place !== 2 && ['pos', 'pay'].includes(d.t)) ||
       ![d.id, d.c, d.r, d.n, d.up, d.port].every(Number.isSafeInteger) ||
       d.id < 1 ||
       d.n < 1 ||
@@ -4001,7 +4109,7 @@ document.onclick = (e) => {
   if (a === 'help')
     return dialog(
       'Як керувати майстернею',
-      '<p>Тягніть предмет, щоб перенести його. Клацніть предмет і повертайте стрілками або клавішею R. Сітка (G) прив’язує до кроку 25 см.</p><p>Масштаб змінюється коліщатком або двома пальцями. Для переміщення камери ввімкніть панораму або тягніть із Shift. Для обертання потягніть за підлогу.</p><p><b>1. Знайдіть несправність.</b> Натисніть «Перевірити», потім виберіть комп’ютер без зв’язку.</p><p><b>2. З’єднайте пристрої.</b> Натисніть ПК 04, потім гніздо LAN. Оберіть комутатор і натисніть вільний порт. Кабель з’явиться автоматично. Для інших пристроїв виберіть інструмент «Кабель».</p><p><b>За бажанням.</b> Натисніть кабель або «Впорядкувати кабель» на пристрої. Перетягніть дріт чи жовту точку, потім натисніть «Готово».</p><p><b>Кабель-канал.</b> Оберіть інструмент зліва, натисніть початок і кінець на стіні або біля плінтуса. Натисніть «Змонтувати». Виберіть кабелі у списку або натисніть на короб під час прокладання кабелю.</p><p><b>3. Побудуйте власну мережу.</b> Виберіть порожню кімнату. Розставте пристрої через панель обладнання. З’єднайте інтернет → ONU → роутер → комутатор → комп’ютери.</p><p><b>4. Передайте роботу.</b> Збережіть файл .edvault. Натисніть «Відкрити», виберіть файл й запустіть перевірку.</p><small>Це симуляція з’єднань. Живлення й адреси налаштовуються автоматично.</small>' +
+      '<p>Тягніть предмет, щоб перенести його. Клацніть предмет і повертайте стрілками або клавішею R. Сітка (G) прив’язує до кроку 25 см.</p><p>Масштаб змінюється коліщатком або двома пальцями. Для переміщення камери ввімкніть панораму або тягніть із Shift. Для обертання потягніть за підлогу.</p><p><b>1. Знайдіть несправність.</b> Натисніть «Перевірити», потім виберіть пристрій без зв’язку.</p><p><b>2. З’єднайте пристрої.</b> Натисніть позначений пристрій, потім гніздо LAN. Оберіть комутатор або роутер і натисніть вільний порт LAN. Кабель з’явиться автоматично. Для інших пристроїв виберіть інструмент «Кабель».</p><p><b>За бажанням.</b> Натисніть кабель або «Впорядкувати кабель» на пристрої. Перетягніть дріт чи жовту точку, потім натисніть «Готово».</p><p><b>Кабель-канал.</b> Оберіть інструмент зліва, натисніть початок і кінець на стіні або біля плінтуса. Натисніть «Змонтувати». Виберіть кабелі у списку або натисніть на короб під час прокладання кабелю.</p><p><b>3. Побудуйте власну мережу.</b> Виберіть порожню кімнату. Розставте пристрої через панель обладнання. З’єднайте інтернет → ONU → роутер → комутатор → комп’ютери.</p><p><b>4. Передайте роботу.</b> Збережіть файл .edvault. Натисніть «Відкрити», виберіть файл й запустіть перевірку.</p><small>Це симуляція з’єднань. Живлення й адреси налаштовуються автоматично.</small>' +
         btn('dismiss', 'ok', 'Зрозуміло', 'btn wide primary'),
     );
   if (a === 'open') return $('#file').click();
