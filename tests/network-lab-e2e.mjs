@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { startServer, newPage } from './_harness.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME,
+  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--enable-webgl'],
+});
+const server = await startServer();
+const errors = [];
+try {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: 'reduce',
+    colorScheme: 'light',
+  });
+  const p = await newPage(context, errors);
+  p.setDefaultTimeout(12000);
+  const click = (a) => p.click('[data-a="' + a + '"]');
+  const shot = async (n) => {
+    if (process.env.LAB_SHOTS) await p.screenshot({ path: process.env.LAB_SHOTS + '/' + n + '.png' });
+  };
+  const ready = () => p.waitForSelector('#focusHud.ready');
+  const done = () => p.waitForSelector('#focusHud', { state: 'hidden' });
+  await p.goto(server.url + '/catalog');
+  await p.locator('a[href="network-lab"]').click();
+  await p.waitForSelector('#pin');
+  await shot('start');
+  assert.equal(await p.locator('#room').isVisible(), true);
+  console.log('ok  catalog and 3D');
+  await p.click('#pin');
+  await ready();
+  await shot('pc');
+  await click('plug:9:0');
+  await done();
+  await shot('choose');
+  await p.click('#linkChoices [data-id="4"]');
+  await ready();
+  await shot('switch');
+  const busy = p.locator('[data-a="plug:4:1"]');
+  assert.equal(await busy.isDisabled(), true);
+  await busy.click({ force: true });
+  assert.match(await p.innerText('.portStatus'), /зайнято/);
+  await click('plug:4:16');
+  await done();
+  assert.match(await p.innerText('.pair'), /Порт 16/);
+  assert.equal(await p.locator('[data-a=finishRoute]').count(), 0);
+  await shot('done');
+  await click('check');
+  assert.match(await p.innerText('dialog'), /Мережа працює/);
+  await click('dismiss');
+  console.log('ok  two plugs, occupied port, automatic cable');
+  await click('route');
+  await p.locator('#editBar [data-a=finishRoute]').click();
+  await click('save');
+  const download = p.waitForEvent('download');
+  await click('download');
+  const path = await (await download).path();
+  await click('empty');
+  await click('new:0:1');
+  await p.setInputFiles('#file', path);
+  await p.waitForSelector('#message:has-text("Проєкт відкрито")');
+  await click('check');
+  assert.match(await p.innerText('dialog'), /Мережа працює/);
+  await click('dismiss');
+  console.log('ok  edit route and reopen');
+  await p.click('#theme');
+  await shot('dark');
+  assert.equal(await p.getAttribute('html', 'data-theme'), 'dark');
+  await p.reload();
+  await p.waitForSelector('#pin');
+  await p.setViewportSize({ width: 390, height: 844 });
+  await shot('phone');
+  await p.click('#pin');
+  await ready();
+  await click('plug:9:0');
+  await done();
+  await shot('phoneChoose');
+  assert.equal(await p.locator('#linkChoices button:visible').count(), 2);
+  await p.click('#linkChoices [data-id="4"]');
+  await ready();
+  await shot('phoneSwitch');
+  await click('plug:4:12');
+  await done();
+  assert.match(await p.innerText('.pair'), /Порт 12/);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  console.log('ok  mobile and dark theme');
+  await p.setViewportSize({ width: 1280, height: 800 });
+  for (let i = 0; i < 5; i++) {
+    await click('rooms');
+    await click('pick:' + i);
+    await click('new:' + i + ':0');
+    await p.waitForSelector('#pin');
+  }
+  console.log('ok  all five rooms');
+  assert.deepEqual(errors, []);
+} finally {
+  if (errors.length) console.error(errors.slice(0, 3));
+  await browser.close();
+  server.close();
+}
