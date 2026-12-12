@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="uk">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+    Мережева майстерня</title
+  ><meta name="theme-color" content="#f8f6f0" /><meta
+    name="description"
+    content="Складіть мережу в 3D. Розставте обладнання, під’єднайте кабелі та перевірте зв’язок у п’яти приміщеннях."
+  /><link rel="icon" href="icons/network-trainer.svg" /><link rel="stylesheet" href="networklab/lab.css" />
+  <body>
+    <header>
+      <a href="catalog" class="catalogLink" aria-label="До каталогу" title="До каталогу"
+        ><svg
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          viewBox="0 0 24 24"
+        >
+          <path d="M20 12H4m7-7-7 7 7 7" /></svg
+      ></a>
+      <div class="grow">
+        <div class="title">Мережева майстерня</div>
+        <div class="sub" id="student">Завантаження…</div>
+      </div>
+      <button id="theme" aria-label="Тема"></button>
+      <div class="row" id="actions"></div>
+    </header>
+    <main>
+      <div class="card" id="tools"></div>
+      <section id="stage">
+        <div id="tabs" class="tabs"></div>
+        <div id="world">
+          <canvas id="room" aria-label="Інтерактивна 3D-кімната"></canvas>
+          <div id="flat" hidden></div>
+          <button id="pin" hidden></button>
+        </div>
+        <div id="bottom">
+          <div id="hint"></div>
+          <div id="cam" class="group"></div>
+        </div>
+      </section>
+      <aside id="side"></aside>
+    </main>
+    <dialog id="modal"></dialog>
+    <input type="file" id="file" accept=".edvault,.json" hidden />
+    <div class="notice" id="message" hidden role="status"></div>
+    <script type="module" src="networklab/lab.js"></script>
+  </body>
+</html>
