@@ -1,3 +1,5 @@
+import { home } from './home.js';
+import { place } from './rooms.js';
 import {
   kinds,
   MAX,
@@ -71,12 +73,18 @@ function notify(text) {
     journal.unshift(text);
     journal.length = Math.min(journal.length, 30);
   }
-  $('#message').textContent = journal[0] || 'Натисніть на стан датчика, щоб побачити дію правила.';
+  $('#message').textContent =
+    journal[0] ||
+    (homeMode && !lesson
+      ? 'Оберіть датчик і змініть його стан. Перетягніть значок, щоб перенести пристрій.'
+      : 'Натисніть на стан датчика, щоб побачити дію правила.');
 }
 function library() {
   return `<div class="segments">${['Датчики', 'Пристрої'].map((s, i) => `<button data-action="tab" data-id="${i}" aria-pressed="${i === category}">${s}</button>`).join('')}</div>
  <div class="tiles">${kinds.map((k, t) => (t !== 8 && !!k.sensor === !category ? `<button draggable="true" data-action="add" data-id="${t}" style="--tile:${colors[t]}" title="${k.help}" aria-label="Додати · ${k.name}">${icon('plus')}${picture(t, t !== 2 && t !== 5)}${k.name}</button>` : '')).join('')}</div>`;
 }
+let homeMode = new URLSearchParams(location.search).get('view') === 'home';
+const house = home({ commit, add, handle, show });
 function render(signal = [], align = false) {
   document.body.classList.toggle('lesson', !!lesson);
   if (!lesson)
@@ -95,7 +103,15 @@ function render(signal = [], align = false) {
   $('#entries').inert = !!lesson;
   $('[data-action=undo]').disabled = !history.length || !!lesson;
   coach();
-  drawBoard(p, signal, align);
+  const inHouse = homeMode && !lesson;
+  document.body.classList.toggle('inHouse', inHouse);
+  $('[data-action=home]').setAttribute('aria-pressed', inHouse);
+  $('[data-action=graph]').setAttribute('aria-pressed', !inHouse);
+  if (inHouse) house.show(p, signal);
+  else {
+    house.hide();
+    drawBoard(p, signal, align);
+  }
   if (lesson) guide();
   notify();
 }
@@ -127,6 +143,7 @@ let last;
 function load(data) {
   modal.close();
   p = data;
+  house.reset();
   journal = [];
   category = 0;
   $('#scroll').scrollTop = 0;
@@ -219,7 +236,7 @@ function info(d) {
     );
   show(
     k.name,
-    `<div class="choice">${picture(d.t, active(d))}<span>${k.help}${r ? ' Натискайте стан на картці для швидкої зміни або задайте точне значення тут.' : ''}</span></div>
+    `<div class="choice">${picture(d.t, active(d))}<span>${k.help}${r ? ' Для швидкої зміни натискайте стан датчика. Тут можна ввести точне значення.' : ''}</span></div>
  <label>Назва на картці<input id="deviceName" maxlength="24" value="${esc(d.label)}" placeholder="${k.name}"></label>
  ${
    r
@@ -236,7 +253,7 @@ function info(d) {
     $('#reading').oninput = (e) => ($('#slider').value = e.target.value);
   }
 }
-function add(t, x = 0.5, y = 0.5) {
+function add(t, x = 0.5, y = 0.5, spot) {
   if (lesson && (lesson.action !== 'add' || t !== lesson.expected)) return;
   if (p.devices.length > MAX)
     return show(
@@ -244,10 +261,13 @@ function add(t, x = 0.5, y = 0.5) {
       '<p>Мережа вміщує до ' + MAX + ' пристроїв. Видаліть зайві або створіть іншу мережу.</p>',
     );
   modal.close();
+  if (homeMode && !lesson && spot === undefined) return house.start(t);
   const d = create(p, t);
+  if (spot !== undefined) place(p.devices, d.id, spot);
   d.x = x;
   d.y = y;
   commit('Натисніть «Під’єднати» на картці «' + name(p, d) + '».');
+  if (homeMode && !lesson) return house.choose(d.id);
   $('#node' + d.id).scrollIntoView({ block: 'nearest' });
 }
 function change(d, reconnect = false) {
@@ -360,7 +380,7 @@ function help() {
  <li>Додайте правило. Наприклад, якщо є рух і надворі ніч, увімкніть лампу.</li>
  <li>Натисніть стан датчика на картці, щоб побачити реакцію. Для точного показника натисніть малюнок.</li>
  <li>Перетягуйте картки за малюнок. Кнопка зі щитом перевірить мережу.</li></ol>
- <p>У «Проєктах» можна відкрити приклад або власний файл. Навчальна вправа не змінює вашу мережу.</p>`,
+ <p>У режимі «Будинок» оберіть обладнання й натисніть на підлогу. Натисніть «Під’єднати». Перетягуйте значки між кімнатами. Натисніть стан знизу, щоб перевірити правило.</p><p>Натисніть кімнату для наближення. Коли доступне 3D, тягніть фон для обертання. Коліщатко чи два пальці змінюють масштаб.</p><p>У «Проєктах» можна відкрити приклад або власний файл. Навчальна вправа не змінює вашу мережу.</p>`,
     lesson
       ? button('close', 'Продовжити', 'arrow', 'primary')
       : button('lesson', 'Вправа «Розумний полив»', 'play', 'primary'),
@@ -412,6 +432,24 @@ function handle(action, id) {
   )
     return;
   switch (action) {
+    case 'graph':
+    case 'home':
+      homeMode = action === 'home';
+      {
+        const url = new URL(location.href);
+        if (homeMode) url.searchParams.set('view', 'home');
+        else url.searchParams.delete('view');
+        window.history.replaceState(null, '', url);
+      }
+      render();
+      break;
+    case 'homeList':
+      house.list();
+      break;
+    case 'locate':
+      modal.close();
+      house.choose(id);
+      break;
     case 'theme': {
       const mode = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       document.documentElement.dataset.theme = mode;
@@ -585,6 +623,7 @@ let sizeFrame;
 new ResizeObserver(() => {
   cancelAnimationFrame(sizeFrame);
   sizeFrame = requestAnimationFrame(() => {
+    if (homeMode && !lesson) return;
     drawBoard(p);
     if (lesson) guide();
   });

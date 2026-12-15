@@ -1,3 +1,4 @@
+import { isSpot } from './rooms.js';
 // Type numbers 0–8 are part of the original IoT Lab file format.
 const sensor = (name, states, help, range) => ({ name, states, help, range, sensor: true });
 const device = (name, help, states = ['Вимкнено', 'Увімкнено']) => ({ name, states, help });
@@ -177,7 +178,8 @@ export function validate(p) {
   );
   const ids = new Set(),
     used = new Set();
-  const devices = p.devices.map(({ id, t, v, link, x, y, label }, i) => {
+  const occupied = new Set();
+  const devices = p.devices.map(({ id, t, v, link, x, y, label, spot }, i) => {
     check(Number.isInteger(id) && id >= 0 && id < p.nextId && !ids.has(id));
     ids.add(id);
     check([x, y].every((n) => Number.isFinite(n) && n >= 0 && n <= 1));
@@ -191,7 +193,20 @@ export function validate(p) {
       if (t === 1) v = v ? 32 : 20;
     }
     check(validValue({ t }, v));
-    return { id, t, v, link, x, y, label: legacy ? '' : text(label ?? '', 24) };
+    if (!legacy && spot !== undefined) {
+      check(isSpot(spot) && !occupied.has(spot));
+      occupied.add(spot);
+    }
+    return {
+      id,
+      t,
+      v,
+      link,
+      x,
+      y,
+      ...(!legacy && spot !== undefined ? { spot } : {}),
+      label: legacy ? '' : text(label ?? '', 24),
+    };
   });
   const rules = p.rules.map((input) => {
     let r = input;

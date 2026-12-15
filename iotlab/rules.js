@@ -1,3 +1,4 @@
+import { layout, roomOf, rooms } from './rooms.js';
 import {
   kinds,
   get,
@@ -43,7 +44,12 @@ export function list(p) {
 const option = (v, label, selected) =>
   `<option value="${v}" ${v === selected ? 'selected' : ''}>${esc(label)}</option>`;
 function pick(p, options, d, key, label) {
-  return `<label class="pick">${picture(d.t)}<select aria-label="${label}" data-key="${key}">${options.map((o) => option(o.id, (o.id < 0 ? '＋ ' + kinds[o.t].name : name(p, o)) + (o.link ? '' : ' · без зв’язку'), d.id)).join('')}</select></label>`;
+  const locations = new Map();
+  if (document.body.classList.contains('inHouse')) {
+    for (const item of layout(p.devices.filter((o) => o.id > 0)))
+      locations.set(item.id, ' · ' + rooms[roomOf(item.spot)]);
+  }
+  return `<label class="pick">${picture(d.t)}<select aria-label="${label}" data-key="${key}">${options.map((o) => option(o.id, (o.id < 0 ? '＋ ' + kinds[o.t].name : name(p, o) + (locations.get(o.id) || '')) + (o.link ? '' : ' · без зв’язку'), d.id)).join('')}</select></label>`;
 }
 export function editor({ p: source, index, show, button, accept, lesson }) {
   // Virtual options have negative IDs and only become real devices on save.
