@@ -1,192 +1,130 @@
-<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IoT Lab • Моя мережа</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:#20334a;font:15px system-ui,sans-serif;background:#f6f9fc}button,select{font:inherit;color:inherit;font-weight:650;background:white;border:1px solid #dce4ec;border-radius:12px;padding:10px 15px;cursor:pointer}button:hover{border-color:#23ae91;box-shadow:0 3px 10px #18434112}button:active{scale:.97}button svg{vertical-align:middle}header,main,.row{display:flex;align-items:center;gap:12px}header{background:white;border-bottom:1px solid #dce4ec;height:76px;padding:0 28px}strong{font-size:25px;letter-spacing:-1px}strong span{color:#099978}.push{margin-left:auto}.green{background:#087d65;color:white;border-color:#087d65}.green:hover{background:#096e5b}main{height:calc(100dvh - 76px);align-items:stretch;gap:0}aside{width:264px;padding:22px 18px;background:white;border-right:1px solid #dce4ec;overflow:auto;flex:none}h2,h3,p{margin:0}h2{font-size:21px;letter-spacing:-.5px}p{color:#63758a;line-height:1.5;font-size:14px;margin:6px 0 14px}small{display:block;font-weight:750;color:#66798e;letter-spacing:1.2px;margin:20px 0 10px;font-size:11px;text-transform:uppercase}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{padding:9px 1px;font-size:13px;position:relative;cursor:grab;box-shadow:0 2px 2px #10284506}.tile:after{content:'+';position:absolute;right:7px;top:2px;color:#8091a6;font-size:17px}.art{display:block;width:60px;height:60px;margin:0 auto 5px;overflow:visible}.tile:hover{background:#f1fcf8}
-section{position:relative;min-width:0;flex:1;background:radial-gradient(#cbd9e5 1px,transparent 1.2px) 0 0/21px 21px;overflow:hidden}.top{padding:22px 26px;justify-content:space-between}.badge{background:#ddf6ed;color:#08765f;font-size:13px;padding:7px 11px;border-radius:20px;font-weight:650}.board{position:absolute;inset:78px 0 94px}.node{position:absolute;transform:translate(-50%,-50%);text-align:center;border:1px solid #d5dfea;background:white;border-radius:22px;box-shadow:0 4px 0 #e2e9f1,0 8px 20px #2135500c;padding:13px 8px;width:148px;touch-action:none;cursor:grab;user-select:none;font-weight:700;font-size:14px}.node:hover,.node:focus{border-color:#12a987;z-index:3}.node .art{width:76px;height:76px}.node button{display:block;color:#52687e;font-size:12px;background:#edf2f7;margin:9px auto 0;border:none;border-radius:19px;padding:6px 12px}.node .on{color:#05765a;background:#d9f9ea}.node .off{background:#fff1dc;color:#9a5300}.node i{position:absolute;right:13px;top:13px;width:9px;height:9px;background:#15bb8a;border-radius:50%;box-shadow:0 0 0 3px #def8ee}.hub{background:#ddf9ef;border:2px solid #23b18f;box-shadow:0 0 0 9px #20b49114,0 6px 0 #b5e6da;color:#096752}.hub .art{width:94px;height:94px}.bottom{position:absolute;bottom:18px;left:22px;right:22px;border-radius:18px;padding:12px 16px;background:white;border:1px solid #dce4ec;box-shadow:0 5px 14px #18355709}.bottom b{display:block}.sub{font-size:13px;color:#62758b}.icon{background:#eee8ff;color:#7450ce;border-radius:12px;padding:9px;display:flex}.wire{width:100%;height:100%;position:absolute;pointer-events:none}dialog{margin:auto;border:none;border-radius:22px;width:min(440px,94vw);padding:24px;color:inherit;box-shadow:0 12px 60px #1233}dialog::backdrop{background:#14284160;backdrop-filter:blur(3px)}dialog button,select{margin-top:10px;width:100%}dialog .close{width:auto;margin:0;padding:5px 12px;font-size:19px}dialog .art{width:100px;height:100px}.danger{color:#bf4646}li{padding:5px;line-height:1.45}#msg{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:#20334a;color:white;padding:12px 18px;border-radius:14px;z-index:8;pointer-events:none;font-size:14px}#msg:empty{display:none}.spin{transform-origin:50px 42px;animation:rotate 1.4s linear infinite}@keyframes rotate{to{transform:rotate(360deg)}}.scroll{position:absolute;inset:75px 0 95px;overflow:auto}.board{position:relative;inset:auto;min-width:570px;height:100%;min-height:450px}
-@media(max-height:810px){.tile .art{width:47px;height:47px}.node .art{width:58px;height:58px}.node{padding:9px;width:135px}.hub .art{width:80px;height:80px}aside{padding-top:12px}small{margin-top:12px}}
-@media(max-width:850px){main{flex-direction:column;height:auto}aside{width:100%;padding:10px;display:flex;gap:8px;border-bottom:1px solid #dae3eb}aside h2,aside p,small,.desc{display:none}.grid{display:flex;gap:8px}.tile{min-width:91px;padding:5px;font-size:12px}.tile .art{width:44px;height:44px}header{padding:0 10px;height:60px;gap:6px}header button,.bottom button{font-size:12px;padding:9px}strong{font-size:20px}section{height:max(620px,calc(100dvh - 154px))}.bottom{left:8px;right:8px;padding:10px;gap:7px}.top{padding:14px}.scroll{inset:60px 0 85px}.sub{font-size:11px}.node{font-size:12px;width:109px;padding:7px}.node .art{width:56px;height:56px}.board{min-width:0}.node button{font-size:11px;padding:6px}.bottom b{font-size:13px}.icon{display:none}h2{font-size:18px}}
-
-#coach{display:none;background:#e9f6ff;border-bottom:1px solid #bdddf4;padding:10px 16px;align-items:center;gap:12px;color:#174c75;font-size:14px}
-.lesson #coach{display:flex}.lesson .top{display:none}.lesson .scroll{top:var(--bar,90px)}
-.focus{outline:3px solid #2584ed;outline-offset:2px}
-#tip{flex:1}#tip b{display:block;font-size:13px;color:#175fb0}
-#coach button{font-size:13px;padding:8px}
-dialog .demo{display:flex;align-items:center;justify-content:space-evenly;background:#ecf9f4;border-radius:16px;margin:16px 0;padding:14px 4px;font-size:13px;text-align:center;font-weight:700}
-dialog .demo .art{width:62px;height:62px}
-dialog ol{padding-left:20px;font-size:14px}dialog details{margin-top:15px;font-size:14px}summary{cursor:pointer;font-weight:bold}
-#msg{max-width:90vw;width:max-content}.node button{min-height:30px}.node button:hover{box-shadow:0 0 0 2px #40b799}
-@media(max-width:850px){aside{overflow-x:auto}.tile{flex:none}.lesson #coach{font-size:13px;padding:8px}.bottom{gap:5px}.bottom button{padding:8px 6px}.node button{padding:5px 3px;width:100%}header button{padding:8px 5px}header svg{width:33px}section{height:max(650px,calc(100dvh - 154px))}}
-@media(max-width:370px){.bottom .sub,header svg{display:none}strong{font-size:16px}.bottom b{font-size:11px}}
-@media(prefers-reduced-motion:reduce){.spin{animation:none}}
-
-.fileActions{display:flex;gap:8px}.fileActions button{color:#096c59;background:#effaf7;border-color:#bfe6da}
-.lesson .fileActions{display:none}
-@media(max-width:1080px){.desc{display:none}}
-@media(max-width:680px){header{flex-wrap:wrap;height:auto;padding:8px 10px;gap:6px}.fileActions{order:5;width:100%}.fileActions button{flex:1;padding:6px}section{height:max(650px,calc(100dvh - 195px))}}
-</style>
-<header><svg width="41" height="43" viewBox="0 0 42 44"><path fill="#0ba883" d="M2 19Q1 15 6 12L18 3Q21 1 24 3L38 13Q41 15 40 20V35Q40 42 33 42H9Q2 42 2 35Z"/><path d="M11 21Q21 12 31 21M15 26Q21 21 27 26" stroke="white" fill="none" stroke-width="3.3" stroke-linecap="round"/><circle cx="21" cy="31" r="2.3" fill="white"/></svg><strong>IoT <span>Lab</span></strong><div class="desc" style="color:#69798a;border-left:1px solid #dae3eb;padding-left:14px">Симулятор розумного дому</div><button class="push" onclick="help()">Як грати?</button><div class="fileActions"><button onclick="saveProject()" title="Завантажити проєкт на пристрій">Зберегти</button><button onclick="document.getElementById('projectFile').click()">Відкрити</button><input hidden type="file" id="projectFile" accept=".json,application/json" onchange="openProject(this)"></div><button class="green" onclick="fresh()">＋ Нова мережа</button></header>
-<main><aside><h2>Пристрої</h2><p>Перетягни на поле або натисни, щоб додати.</p><small>Датчики</small><div class="grid" id="sensors"></div><small>Виконавчі пристрої</small><div class="grid" id="acts"></div></aside>
-<section><div id="coach"><div id="tip" aria-live="polite"></div><button id="leave" onclick="leave()">Вийти</button></div><div class="row top"><h2>Моя мережа</h2><span class="badge" id="count"></span></div><div class="scroll"><div class="board" id="field"></div></div>
-<div class="bottom row"><div class="icon"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M14 2 4 14H11L10 22 20 10H13Z"/></svg></div><div><b>Автоматизації</b><div class="sub" id="summary"></div></div><button class="push" onclick="rules()">Правила</button><button class="green" id="newRule" onclick="createRule()">＋ Правило</button></div></section></main>
-<dialog id="modal"></dialog><div role="status" id="msg"></div>
-<script>
-const $=id=>document.getElementById(id),field=$('field'),m=$('modal'),names=['Рух','Температура','Світло','Вологість','Лампа','Вентилятор','Сирена','Полив','IoT-хаб'],states=[['Тихо','Є рух'],['20 °C','32 °C'],['День','Ніч'],['Волого','Сухо'],...Array(4).fill(['Вимкнено','Увімкнено'])];
-function art(t,on=true){
-let c=(x,y,r,f)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"/>',r=(x,y,w,h,a,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+a+'" fill="'+f+'"/>',p=(d,f='none')=>'<path d="'+d+'" fill="'+f+'"/>',w='#fff',b='#85c5ff',y='#ffda56',g='#60dfb0',s='#bfcede',z='#233953',rays=[0,45,90,135,180,225,270,315].map(a=>'<path transform="rotate('+a+' 50 47)" d="M50 6v6"/>').join(''),
-pic=[
-r(18,20,64,67,21,'#c3b5ff')+r(18,16,64,65,21,'#edeaff')+c(50,47,23,'#a690ed')+c(50,47,17,z)+c(50,47,10,'#66ceff')+c(46,43,4,w)+p('M11 32Q3 46 11 60M89 32Q97 46 89 60')+c(50,74,2,on?g:s),
-p('M36 56V21a14 14 0 0 1 28 0v35a22 22 0 1 1-28 0Z',w)+p('M72 20h11M72 32h6M72 44h11')+'<path stroke="#fc6855" stroke-width="10" d="M50 70V'+(on?23:49)+'"/>'+c(50,73,13,'#ff735c')+p('M44 71l2-3'),
-on?c(50,48,32,'#a899ff')+p('M57 18Q33 52 79 59Q64 85 38 74Q17 65 19 45Q21 22 57 18', '#c7bbff')+p('M73 12l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z',y):rays+c(50,47,26,y)+p('M36 40Q38 34 45 32'),
-p('M50 6C40 25 18 44 18 60a32 32 0 0 0 64 0C82 44 60 25 50 6Z','#69ccfa')+'<path stroke="white" stroke-width="6" d="M31 57l9-15"/>'+c(42,56,5,w)+c(59,71,5,w)+p('M41 74l19-22'),
-(on?'<g stroke="#efa513">'+rays+'</g>':'')+r(39,70,22,24,9,s)+p('M36 74C36 60 24 60 24 42a26 26 0 1 1 52 0C76 60 64 60 64 74Z',on?y:'#e4edf5')+p('M46 72V57L39 48l11 4 11-4-7 9v15')+r(34,72,32,13,6,s)+'<path d="M35 39Q36 31 44 29" stroke="white" stroke-width="5"/>',
-r(43,62,14,25,5,s)+r(26,83,48,10,5,b)+c(50,42,35,b)+c(50,42,30,'#e2f5ff')+'<g class="'+(on?'spin':'')+'">'+[0,120,240].map(a=>'<path transform="rotate('+a+' 50 42)" fill="#48b5fc" d="M50 42Q29 26 46 19Q67 14 54 42Z"/>').join('')+c(50,42,7,w)+'</g>',
-p('M21 75L26 41a24 24 0 0 1 48 0L79 75Z',on?'#ff625c':'#e59d9b')+r(14,73,72,14,6,s)+p('M11 34l-6-5M89 34l6-5M50 8V3M16 13l6 7M84 13l-6 7')+'<path d="M36 46Q36 35 42 33" stroke="white" stroke-width="6"/>',
-r(39,49,22,39,5,g)+r(22,42,56,16,7,g)+p('M15 88h70M50 34V11M39 34Q22 10 9 33M61 34Q78 10 91 33')+c(9,42,4,b)+c(91,42,4,b)+c(50,10,4,b),
-p('M21 56L14 26M79 56L86 26M34 18Q50 4 66 18M41 26Q50 18 59 26')+c(50,33,2,z)+r(8,46,84,43,15,'#68dbb7')+r(8,40,84,41,15,w)+r(19,48,62,25,12,z)+'<g stroke="#6affcf" stroke-width="4">'+p('M35 58v4M65 58v4M45 61q5 7 10 0')+'</g>'
-];return '<svg class="art" viewBox="0 0 100 100" fill="none" stroke="#253e58" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="50" cy="92" rx="31" ry="5" fill="#18395712" stroke="none"/>'+pic[t]+'</svg>'}
-let D,R,seq,timer,backup=null,done=false,frame,resizeTimer;
-const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-const cache=new Map();
-function picture(t,v){const key=t+':'+!!v;if(!cache.has(key))cache.set(key,art(t,v));return cache.get(key)}
-function sample(empty=false){D=[{id:0,t:8,x:.5,y:.5}];R=[];seq=1;if(!empty){[0,4,1,5].forEach((t,i)=>D.push({id:seq++,t,x:i%2?.77:.23,y:i<2?.19:.81,link:true,v:i<2}));R=[{a:1,b:2,v:true,out:true},{a:3,b:4,v:true,out:true}]}}
-sample();try{let old=JSON.parse(localStorage.iotLabV3);if(old)[D,R,seq]=old}catch{}
-const get=id=>D.find(d=>d.id==id),label=d=>names[d.t]+(D.filter(x=>x.t===d.t).length>1?' '+d.id:''),status=d=>states[d.t][+d.v],clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-function tell(s){clearTimeout(timer);$('msg').textContent=s;timer=setTimeout(()=>$('msg').textContent='',3000)}
-function pos(d){let x=d.x*field.clientWidth,y=d.y*field.clientHeight;return [clamp(x,field.clientWidth<550?57:78,field.clientWidth-(field.clientWidth<550?57:78)),clamp(y,91,field.clientHeight-91)]}
-function lines(signal=[],moving=false){
-const [a,b]=pos(D[0]),svg=$('wires');let html='';
-for(const d of D){
- if(!d.link)continue;
- const [x,y]=pos(d),mid=(x+a)/2,path='M'+x+' '+y+' C'+mid+' '+y+' '+mid+' '+b+' '+a+' '+b;
- if(moving){$('path'+d.id).setAttribute('d',path);continue}
- const lit=signal.includes(d.id),wire='path'+d.id;
- html+='<path id="'+wire+'" d="'+path+'" fill="none" stroke="'+(lit?'#079978':'#65bda9')+'" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round"/>';
- if(lit&&!reduced.matches)html+='<circle r="6" fill="#05ab83" visibility="hidden"><set attributeName="visibility" to="visible" begin="'+(d.t>=4&&signal.length>1?'.55':'0')+'s" dur=".55s"/><animateMotion begin="'+(d.t>=4&&signal.length>1?'.55':'0')+'s" dur=".55s" '+(d.t>=4?'keyPoints="1;0" keyTimes="0;1" calcMode="linear"':'')+'><mpath href="#'+wire+'"/></animateMotion></circle>';
-}
-if(!moving)svg.innerHTML=html}
-function place(d,n){let [x,y]=pos(d);n.style.left=x+'px';n.style.top=y+'px'}
-function sizeField(){
- const w=field.clientWidth,cols=w<550?2:Math.max(3,Math.floor(w/166));
- field.style.minHeight=Math.max(w<550?530:510,Math.ceil(D.length/cols)*185)+'px'
-}
-function draw(signal=[]){
-cancelAnimationFrame(frame);frame=0;
-if(!backup)try{localStorage.iotLabV3=JSON.stringify([D,R,seq])}catch{}
-let num=D.length-1;sizeField();
-$('count').textContent='●  У мережі '+D.filter(d=>d.link).length+' з '+num;
-$('summary').textContent=R.length?'Активні правила · '+R.filter(r=>get(r.a).link&&get(r.b).link).length+' з '+R.length:'Створи перше правило';
-field.innerHTML='<svg class="wire" id="wires"></svg>';lines(signal);
-D.forEach(d=>{let n=document.createElement('div');n.className='node'+(!d.id?' hub':'');n.tabIndex=0;n.id='node'+d.id;n.setAttribute('aria-label',label(d)+' · налаштування');n.innerHTML=(d.link?'<i></i>':'')+picture(d.t,d.v)+label(d)+(d.id?'<button class="'+(!d.link?'off':d.v?'on':'')+'">'+(!d.link?'＋ Під’єднати':status(d))+'</button>':'');field.append(n);place(d,n);
-if(d.id)n.querySelector('button').onclick=e=>{e.stopPropagation();if(d.link)toggle(d);else connect(d)};
-let drag;n.onpointerdown=e=>{if(e.target.closest('button'))return;n.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,...pos(d),false];n.style.zIndex=5};
-n.onpointermove=e=>{if(!drag)return;let dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(Math.hypot(dx,dy)>5)drag[4]=true;if(!drag[4])return;d.x=clamp((drag[2]+dx)/field.clientWidth,0,1);d.y=clamp((drag[3]+dy)/field.clientHeight,0,1);if(!frame)frame=requestAnimationFrame(()=>{frame=0;place(d,n);lines([],true)})};
-n.onpointerup=e=>{if(!drag)return;if(!drag[4])details(d);else{let [x,y]=pos(d);if(D.some(o=>o!==d&&Math.abs(pos(o)[0]-x)<n.offsetWidth&&Math.abs(pos(o)[1]-y)<n.offsetHeight)){d.x=drag[2]/field.clientWidth;d.y=drag[3]/field.clientHeight}draw()}drag=null;n.style.zIndex=''};
-n.onpointercancel=()=>{drag=null;draw()};n.onkeydown=e=>{if(e.key==='Enter'&&e.target===n)details(d)}
-});coach()}
-function add(t,x=.5,y=.5){if(backup&&(![3,7].includes(t)||D.some(d=>d.t===t)))return tell('Виконай підсвічений крок або вийди з вправи.');if(D.length>=13)return tell('На полі поміщається 12 пристроїв');let d={id:seq++,t,x,y,v:false,link:false};D.push(d);sizeField();let w=field.clientWidth,h=field.clientHeight,dx=w<550?114:155,dy=w<550?145:180;
-const occupied=D.slice(0,-1).map(pos),xs=[x*w,dx/2,w-dx/2],ys=[y*h,91,h-91];
-for(let [a,b] of occupied){xs.push(a-dx,a+dx,a);ys.push(b-dy,b+dy,b)}
-let best=Infinity,spot;
-for(let i of xs)for(let j of ys){
- if(i<dx/2||i>w-dx/2||j<91||j>h-91)continue;
- const dist=(i-x*w)**2+(j-y*h)**2;
- if(dist<best&&!occupied.some(([a,b])=>Math.abs(a-i)<dx-0.1&&Math.abs(b-j)<dy-0.1)){spot=[i/w,j/h];best=dist}}
-if(spot){[d.x,d.y]=spot;draw()}else arrange();if(backup)return;field.lastChild.scrollIntoView({block:'nearest'});tell('Натисни «Під’єднати», щоб додати пристрій до мережі')}
-function arrange(){if(D.length===5){D[0].x=D[0].y=.5;D.slice(1).forEach((o,i)=>{o.x=i%2?.77:.23;o.y=i<2?.19:.81});draw();return}let cols=field.clientWidth<550?2:Math.max(3,Math.floor(field.clientWidth/166)),rows=Math.ceil(D.length/cols),items=[...D.slice(1)];items.splice(Math.floor(D.length/2),0,D[0]);items.forEach((d,i)=>{d.x=(i%cols+.5)/cols;d.y=(Math.floor(i/cols)+.5)/rows});draw()}
-names.slice(0,8).forEach((name,t)=>{let el=document.createElement('button');el.className='tile';el.id='tile'+t;el.innerHTML=art(t,t!==2&&t!==5)+name;el.onclick=()=>add(t);el.draggable=true;el.ondragstart=e=>e.dataTransfer.setData('iot',String(t));$(t<4?'sensors':'acts').append(el)});
-field.ondragover=e=>e.preventDefault();field.ondrop=e=>{e.preventDefault();let rect=field.getBoundingClientRect(),v=e.dataTransfer.getData('iot');if(/^[0-7]$/.test(v))add(+v,(e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height)};
-function run(d){let hit=[];R.forEach(r=>{let b=get(r.b);if(r.a===d.id&&d.link&&b.link){b.v=d.v===r.v?r.out:!r.out;hit.push(b)}});draw([d.id,...hit.map(b=>b.id)]);if(hit.length&&!backup)tell(label(d)+' → Хаб → '+hit.map(b=>label(b)+' · '+status(b)).join(', '))}
-function toggle(d){d.v=!d.v;run(d)}
-function connect(d){d.link=!d.link;let rule=R.find(r=>r.b===d.id);run(rule?get(rule.a):d);if(!backup)tell(d.link?'Під’єднано до хаба':'Зв’язок із хабом вимкнено')}
-function show(title,html){m.innerHTML='<div class="row"><h2>'+title+'</h2><button class="push close" aria-label="Закрити" onclick="m.close()">×</button></div>'+html;if(!m.open)m.showModal()}
-function details(d){if(!d.id)return show('IoT-хаб',art(8)+'<p>Хаб отримує дані від датчиків і передає команди пристроям за твоїми правилами.</p><button onclick="rules()">Переглянути правила</button><button onclick="m.close();arrange()">Вирівняти пристрої</button><button onclick="help()">Як грати?</button>');
-show(label(d),picture(d.t,d.v)+'<p>'+['Помічає, коли хтось рухається.','Вимірює температуру в кімнаті.','Визначає, чи надворі темно.','Перевіряє, чи висох ґрунт.','Освітлює кімнату.','Створює потік повітря.','Показує тривогу червоним світлом без звуку.','Подає воду рослинам.'][d.t]+'</p>'+(d.link?'<button class="green" onclick="m.close();toggle(get('+d.id+'))">Змінити стан · '+status(d)+' → '+states[d.t][+!d.v]+'</button>':'')+'<button onclick="m.close();connect(get('+d.id+'))">'+(d.link?'Від’єднати від хаба':'Під’єднати до хаба')+'</button><button class="danger" onclick="removeDevice('+d.id+')">Видалити пристрій і його правила</button>')}
-function removeDevice(id){D=D.filter(d=>d.id!==id);R=R.filter(r=>r.a!==id&&r.b!==id);m.close();draw()}
-function rules(){show('Мої правила',R.map((r,i)=>{let a=get(r.a),b=get(r.b);return '<hr style="border:1px solid #edf1f5;margin:16px 0"><b>'+label(a)+' → '+label(b)+'</b><p>Якщо «'+states[a.t][+r.v]+'», то «'+states[b.t][+r.out]+'». Інакше — «'+states[b.t][+!r.out]+'».</p>'+(!a.link||!b.link?'Під’єднай обидва пристрої.':'')+'<button class="danger" onclick="R.splice('+i+',1);draw();rules()">Видалити правило</button>'}).join('')+'<button class="green" id="newRule" onclick="createRule()">＋ Правило правило</button>')}
-function createRule(){let A=D.filter(d=>d.link&&d.t<4),B=D.filter(d=>d.link&&d.t>=4&&!R.some(r=>r.b===d.id)),opts=list=>list.map(d=>'<option value="'+d.id+'">'+label(d)+'</option>').join('');
-if(!A.length||!B.length)return show('Потрібна пара','<p>Додай і під’єднай до хаба датчик та виконавчий пристрій. Кожним виконавчим пристроєм може керувати одне правило. Щоб змінити його, видали попереднє.</p><button onclick="rules()">Мої правила</button>');
-show('Нове правило','<small>Якщо датчик</small><select id="src" onchange="choices()">'+opts(A)+'</select><select id="condition"></select><small>Тоді пристрій</small><select id="dst">'+opts(B)+'</select><select id="action"><option>Увімкнути</option><option>Вимкнути</option></select><p>Коли умова перестане виконуватись, хаб зробить протилежне.</p><p id="feedback" role="status"></p><button class="green" onclick="saveRule()">Зберегти правило</button>');if(backup){$('src').value=A.find(d=>d.t===3)?.id||A[0].id;$('dst').value=B.find(d=>d.t===7)?.id||B[0].id;$('feedback').textContent='Якщо земля суха, увімкни полив. Перевір вибір і збережи правило.'}choices()}
-function choices(){$('condition').innerHTML=states[get($('src').value).t].map(s=>'<option>'+s+'</option>').reverse().join('')}
-function saveRule(){let a=+$('src').value;if(backup&&(get(a).t!==3||get($('dst').value).t!==7||$('condition').selectedIndex||$('action').selectedIndex)){$('feedback').textContent='Для вправи вибери «Вологість», «Сухо», «Полив» і «Увімкнути».';return}R.push({a,b:+$('dst').value,v:!$('condition').selectedIndex,out:!$('action').selectedIndex});m.close();run(get(a))}
-function projectText(){
- return JSON.stringify({app:'IoT-Lab',version:1,devices:D,rules:R,nextId:seq},null,2)
-}
-function saveProject(){
- const url=URL.createObjectURL(new Blob([projectText()],{type:'application/json'}));
- const a=document.createElement('a');
- a.href=url;a.download='IoT-Lab-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.json';
- document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- tell('Шукай файл .json у завантаженнях браузера.')
-}
-function parseProject(text){
- const p=JSON.parse(text),ids=new Map(),used=new Set();
- function check(valid){if(!valid)throw Error('format')}
- check(p?.app==='IoT-Lab'&&p.version===1&&Array.isArray(p.devices)&&p.devices.length>=1&&p.devices.length<=13&&Array.isArray(p.rules)&&p.rules.length<=12);
- check(Number.isSafeInteger(p.nextId)&&p.nextId>0&&p.nextId<1000000000);
- const devices=p.devices.map(({id,t,x,y,v,link},i)=>{
-  check(Number.isSafeInteger(id)&&id>=0&&id<p.nextId&&!ids.has(id));
-  check([x,y].every(n=>Number.isFinite(n)&&n>=0&&n<=1));
-  check(i===0?id===0&&t===8:id>0&&Number.isInteger(t)&&t>=0&&t<=7&&typeof v==='boolean'&&typeof link==='boolean');
-  ids.set(id,t);return i?{id,t,x,y,v,link}:{id,t,x,y}
- });
- const rules=p.rules.map(({a,b,v,out})=>{
-  check(ids.get(a)<4&&ids.get(b)>=4&&ids.get(b)<8&&!used.has(b)&&typeof v==='boolean'&&typeof out==='boolean');
-  used.add(b);return {a,b,v,out}
- });
- return [devices,rules,p.nextId]
-}
-async function openProject(input){
- const file=input.files[0];input.value='';if(!file)return;
- let project;
- try{
-  if(file.size>100000)throw Error('size');
-  project=parseProject(await file.text())
- }catch{
-  show('Файл не відкрився','<p>Вибери файл .json, збережений у IoT Lab. Поточна мережа залишилася без змін.</p><button onclick="m.close()">Зрозуміло</button>');return
- }
- if(backup)return;
- show('Відкрити мережу?','<p id="filename"></p><p>Пристроїв у файлі — '+(project[0].length-1)+'. Правил — '+project[1].length+'.</p><p>Ця мережа замінить поточну. За потреби спочатку збережи свою роботу.</p><button onclick="saveProject()">Зберегти поточну мережу</button><button class="green" id="loadNow">Відкрити файл</button><button onclick="m.close()">Скасувати</button>');
- $('filename').textContent=file.name;
- $('loadNow').onclick=()=>{
-  [D,R,seq]=project;m.close();draw();field.parentNode.scrollTop=0;window.onresize();tell('Мережу відкрито')
- }
-}
-function fresh(){if(backup)return show("Триває навчання",'<p>Повернися до своєї мережі, щоб почати нову.</p><button onclick="leave()">Завершити навчання</button>');show('Почати спочатку?','<p>Поточні пристрої й правила буде замінено.</p><button class="green" onclick="resetLab(true)">Порожня мережа з хабом</button><button onclick="resetLab(false)">Повернути приклад</button>')}
-function resetLab(e){sample(e);m.close();draw();field.parentNode.scrollTop=0}
-function help(){
-show('Як грати?', '<div class="demo"><div>'+picture(3,true)+'Датчик</div>→<div>'+picture(8,true)+'Хаб</div>→<div>'+picture(7,true)+'Полив</div></div>'+
-'<p>Датчик помічає зміни. Хаб перевіряє твоє правило й передає команду пристрою. Спробуй навчити хаб поливати рослину, коли земля суха.</p>'+
-(backup?'<button class="green" onclick="m.close()">Продовжити вправу</button>':'<button class="green" onclick="startLesson()">Пройти вправу «Розумний полив»</button><p>Вправа відкриється окремо. Твоя мережа залишиться без змін.</p>')+
-'<ol><li><b>Додай</b> датчик і пристрій із панелі. На телефоні гортай її вбік.</li><li><b>Під’єднай</b> обидві картки до хаба кнопками на них. Зелена крапка означає, що зв’язок є.</li><li><b>Створи правило.</b> Натисни «＋ Правило», вибери умову й дію. Наприклад, якщо є рух, увімкни лампу.</li><li><b>Перевір.</b> Натисни на стан датчика. Коли умова зникне, хаб виконає протилежну дію.</li></ol>'+
-'<details><summary>Як зберегти роботу й відкрити її на іншому комп’ютері?</summary><p>Заверши вправу й натисни «Зберегти». Знайди файл IoT-Lab із розширенням .json у завантаженнях. На іншому комп’ютері запусти симулятор, натисни «Відкрити» й вибери цей файл. Збережуться пристрої, їхні стани, зв’язки та правила.</p></details><details><summary>Як змінити мережу?</summary><p>Перетягни картку за малюнок. Натисни на нього, щоб від’єднати або видалити пристрій. Натисни хаб, щоб вирівняти картки. У меню «Правила» можна видалити старе правило й додати нове. Один пристрій виконує одне правило.</p></details>'+
-'<details><summary>Що спробувати далі?</summary><p>Зроби нічник, який вмикається вночі. Потім додай вентилятор, який працює за температури 32 °C. Перевір, що станеться, якщо від’єднати датчик.</p></details>')}
-function startLesson(){
- if(backup)return;
- done=false;backup=[D,R,seq,field.parentNode.scrollTop];m.close();document.body.classList.add('lesson');sample(true);draw()
-}
-function leave(){
- if(!backup)return;
- m.close();let top=backup[3];[D,R,seq]=backup;backup=null;document.body.classList.remove('lesson');clearTimeout(timer);$('msg').textContent='';draw();field.parentNode.scrollTop=top
-}
-function coach(){
- document.querySelectorAll('.focus').forEach(el=>el.classList.remove('focus'));
- if(!backup)return;
- const a=D.find(d=>d.t===3),b=D.find(d=>d.t===7),r=R.find(r=>r.a===a?.id&&r.b===b?.id);
- let [k,msg,id]=!a?[1,'Натисни «Вологість» на панелі пристроїв.','tile3']:
- !a.link?[2,'На картці «Вологість» натисни «Під’єднати».','node'+a.id]:
- !b?[3,'Додай «Полив» із панелі пристроїв.','tile7']:
- !b.link?[4,'Під’єднай полив до хаба.','node'+b.id]:
- !r?[5,'Натисни «＋ Правило». Якщо сухо, увімкни полив.','newRule']:
- done&&!a.v&&!b.v?[7,"Полив зупинився. Ти перевірив обидва стани! Повернися до своєї мережі.","leave"]:
- !a.v||!b.v?[6,'Зміни стан датчика вологості на «Сухо». Простеж за поливом.','node'+a.id]:
- [7,'Полив увімкнувся! Натисни «Сухо», щоб знову зволожити ґрунт і зупинити полив.','node'+a.id];
- if(k===7)done=true;else if(k<6)done=false;
- $('tip').innerHTML='<b>'+(k===7?'Готово!':'Розумний полив · '+k+' із 6')+'</b>'+msg;
- $('leave').textContent=k===7?'До мережі':'Вийти';
- document.body.style.setProperty('--bar',$('coach').offsetHeight+'px');
- let target=$(id);if(id.startsWith('node'))target=target.querySelector('button');
- target.classList.add('focus');target.scrollIntoView({block:'nearest',inline:'nearest'})
-}
-window.onresize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{sizeField();let pts=D.map(pos);if(pts.some(([x,y],i)=>pts.slice(i+1).some(([a,b])=>Math.abs(x-a)<(field.clientWidth<550?110:150)&&Math.abs(y-b)<(field.clientWidth<550?135:170))))arrange();else draw()},120)};
-draw();
-try{if(!localStorage.iotIntro1){help();localStorage.iotIntro1='1'}}catch{help()}
-</script></html>
+<!doctype html>
+<html lang="uk" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IoT Lab · Розумний дім · Edvault</title>
+    <meta name="theme-color" content="#f8f6f0" />
+    <meta
+      name="description"
+      content="Під’єднайте датчики до хаба, задайте умови й перевірте, як працює ваш розумний дім."
+    />
+    <script>
+      try {
+        const mode = localStorage.getItem('edvault-theme');
+        if (mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.dataset.theme = 'dark';
+      } catch {
+        if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+      }
+    </script>
+    <link rel="icon" sizes="32x32" href="icons/iot-lab.ico" />
+    <link rel="apple-touch-icon" href="icons/iot-lab-180.png" />
+    <link rel="icon" type="image/svg+xml" href="icons/iot-lab.svg" />
+    <link rel="stylesheet" href="iotlab/lab.css" />
+    <link rel="canonical" href="https://trainers.edvault.online/IoT-Lab" />
+    <!-- og -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Edvault" />
+    <meta property="og:locale" content="uk_UA" />
+    <meta property="og:title" content="IoT Lab · Розумний дім · Edvault" />
+    <meta
+      property="og:description"
+      content="Під’єднайте датчики до хаба, задайте умови й перевірте, як працює ваш розумний дім."
+    />
+    <meta property="og:url" content="https://trainers.edvault.online/IoT-Lab" />
+    <meta property="og:image" content="https://trainers.edvault.online/assets/og/trainer-iot-lab.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="IoT Lab · Розумний дім — тренажер Edvault для створення автоматизацій"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="IoT Lab · Розумний дім · Edvault" />
+    <meta
+      name="twitter:description"
+      content="Під’єднайте датчики до хаба, задайте умови й перевірте, як працює ваш розумний дім."
+    />
+    <meta name="twitter:image" content="https://trainers.edvault.online/assets/og/trainer-iot-lab.png" />
+    <meta
+      name="twitter:image:alt"
+      content="IoT Lab · Розумний дім — тренажер Edvault для створення автоматизацій"
+    />
+    <!-- /og -->
+  </head>
+  <body>
+    <header>
+      <h1><img src="icons/iot-lab.svg" alt="" />IoT <span>Lab</span></h1>
+      <button data-action="rename" id="titleBtn" title="Змінити назву та автора">
+        <span id="title"></span><i data-icon="edit"></i>
+      </button>
+      <div class="spacer"></div>
+      <button data-action="help" title="Як грати?" aria-label="Як грати?">
+        <i data-icon="help"></i><span class="optional">Як грати?</span>
+      </button>
+      <button id="theme" data-action="theme" aria-label="Змінити тему" title="Змінити тему"></button>
+      <button class="outline project" data-action="projects" title="Проєкти" aria-label="Проєкти">
+        <i data-icon="folder"></i><span>Проєкти</span>
+      </button>
+      <button class="primary project" data-action="save" title="Зберегти" aria-label="Зберегти">
+        <i data-icon="save"></i><span>Зберегти</span>
+      </button>
+      <button class="outline" id="leave" data-action="leave">Вийти</button>
+    </header>
+    <main>
+      <aside id="library" class="panel">
+        <h2><i data-icon="grid"></i>Обладнання</h2>
+        <div id="inventory"></div>
+      </aside>
+      <section id="workspace" aria-label="Мережа пристроїв">
+        <div id="bar">
+          <span id="count"></span>
+          <div class="spacer"></div>
+          <button data-action="undo" title="Скасувати дію" aria-label="Скасувати дію">
+            <i data-icon="undo"></i>
+          </button>
+          <button data-action="align" title="Вирівняти пристрої" aria-label="Вирівняти пристрої">
+            <i data-icon="network"></i>
+          </button>
+          <button data-action="check" class="outline" title="Перевірити мережу" aria-label="Перевірити мережу">
+            <i data-icon="verify"></i><span>Перевірити</span>
+          </button>
+        </div>
+        <div id="coach" aria-live="polite"></div>
+        <div id="scroll"><div id="field"></div></div>
+        <button id="log" aria-label="Журнал сигналів" data-action="log">
+          <i data-icon="wave"></i><span id="message" role="status"></span><i data-icon="arrow"></i>
+        </button>
+      </section>
+      <aside id="rules" class="panel">
+        <h2><i data-icon="bolt"></i>Правила <span id="total"></span></h2>
+        <div id="entries"></div>
+        <button class="primary" data-action="new"><i data-icon="plus"></i>Додати правило</button>
+        <button id="tutorial" data-action="lesson">
+          <span>Покрокова вправа</span><b>Розумний полив</b
+          ><span class="go">Почати <i data-icon="arrow"></i></span>
+          <svg viewBox="0 0 90 105" aria-hidden="true">
+            <g stroke="#21534c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path fill="#7ad095" d="M44 62Q9 58 9 30Q47 25 44 62Z" />
+              <path fill="#48bd89" d="M43 40Q43 9 77 10Q79 39 43 40Z" />
+              <path d="M44 74V40L62 24M44 62L24 44" fill="none" />
+              <path d="M21 71H67L61 98H28Z" fill="#ffad6c" />
+              <rect x="17" y="65" width="54" height="11" rx="4" fill="#ffd89a" />
+              <path fill="#6ccbf6" d="M25 6Q8 26 25 26Q42 26 25 6Z" />
+            </g>
+          </svg>
+        </button>
+      </aside>
+    </main>
+    <nav aria-label="Керування мережею">
+      <button data-action="library"><i data-icon="grid"></i>Обладнання</button>
+      <button data-action="rules"><i data-icon="bolt"></i>Правила</button>
+      <button class="primary" data-action="new"><i data-icon="plus"></i>Правило</button>
+    </nav>
+    <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+    <input hidden type="file" id="file" accept=".edvault,.json,application/json" />
+    <script type="module" src="iotlab/main.js"></script>
+  </body>
+</html>
