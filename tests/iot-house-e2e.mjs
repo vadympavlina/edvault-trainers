@@ -47,6 +47,26 @@ try {
       assert.equal(await p.locator('.pin').count(), 4);
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
       await shot();
+      const beforeLight = await data();
+      await hit('[data-camera=light]');
+      await p.waitForSelector('#home.evening');
+      assert.deepEqual(await data(), beforeLight);
+      assert.equal(await p.isVisible('[data-camera=pins]'), !flat);
+      if (!flat) {
+        await hit('[data-camera=pins]');
+        assert.equal(await p.isVisible('#pin1'), false);
+        await shot('evening');
+        await hit('[data-camera=pins]');
+      }
+      await hit('[data-camera=light]');
+      assert.equal(await p.locator('#pin3 small').innerText(), '20 °C');
+      assert.ok(
+        await p.evaluate(
+          () =>
+            document.querySelector('#camera').getBoundingClientRect().right >=
+            document.querySelector('[data-camera=expand]').getBoundingClientRect().right - 1,
+        ),
+      );
       await hit('[data-tool=toggle]');
       assert.equal((await data()).devices[2].v, false);
       assert.equal(await p.locator('.fx4').count(), 0);

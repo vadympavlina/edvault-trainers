@@ -17,7 +17,8 @@ const tool = (key, title, symbol) =>
   `<button data-tool="${key}" title="${title}" aria-label="${title}">${icon(symbol)}</button>`;
 const describe = (d) => (d.link ? state(d) : 'Під’єднати');
 export function home({ commit, add, handle, show }) {
-  let scene,
+  let evening = false,
+    scene,
     loading = false,
     project,
     devices = [],
@@ -38,6 +39,7 @@ export function home({ commit, add, handle, show }) {
   function fallback() {
     scene?.destroy();
     scene = null;
+    setPins(true);
     root.dataset.renderer = 'plan';
     angle = baseAngle;
     if (!root.hidden) refresh();
@@ -55,6 +57,7 @@ export function home({ commit, add, handle, show }) {
       if (!scene) return fallback();
       root.dataset.renderer = '3d';
       scene.visible(!root.hidden);
+      scene.light(evening);
       if (!root.hidden) refresh();
     } catch {
       fallback();
@@ -89,12 +92,12 @@ export function home({ commit, add, handle, show }) {
   }
   function pinPoint(d) {
     const [x, z] = point(d.spot);
-    const [px, py] = projectPoint(x, z);
-    const tall = [4, 5, 16].includes(d.t);
-    const offset = tall ? clamp(view.scale * 0.72, 22, 52) : 0;
+    const [px, py] = projectPoint(x, z, Math.min(1.6, scene?.height(d.spot) ?? 0));
+    const tall = [1, 4, 5, 7, 9, 13, 16].includes(d.t);
+    const offset = tall ? clamp(view.scale * 0.79, 26, 62) : clamp(view.scale * 0.4, 10, 30);
     return [
       px + (px > view.width * 0.66 ? -offset : offset),
-      py - clamp(view.scale * (tall ? 1.34 : 1.05), 26, 106),
+      py - clamp(view.scale * (tall ? 1.36 : 1.04), 30, 110),
     ];
   }
   function paintView() {
@@ -111,11 +114,15 @@ export function home({ commit, add, handle, show }) {
       still.style.cssText = `width:${(1400 * scale) / 94}px;height:${(1180 * scale) / 94}px;left:${x}px;top:${y}px`;
     }
     const placed = [];
+    const captions = [];
     const sorted = devices.slice().sort((a, b) => (b.id === selected) - (a.id === selected));
     for (const d of sorted) {
       const el = $('#pin' + d.id),
         [x, y] = pinPoint(d);
-      el.hidden = x < 0 || x > width || y < 0 || y > height;
+      const [floorX, floorY] = projectPoint(...point(d.spot));
+      el.hidden =
+        (x < 0 || x > width || y < 0 || y > height) &&
+        (floorX < 0 || floorX > width || floorY < 0 || floorY > height);
       if (el.hidden) continue;
       let a = clamp(x, 20, width - 20),
         b = clamp(y, 22, height - 22);
@@ -126,10 +133,40 @@ export function home({ commit, add, handle, show }) {
       }
       placed.push([a, b]);
       el.style.transform = `translate(${a - 21}px,${b - 21}px)`;
-      const [fx, fy] = projectPoint(...point(d.spot));
+      const [fx, fy] = projectPoint(...point(d.spot), scene?.height(d.spot) ?? 0);
+      const caption = el.querySelector('small');
+      caption.hidden = true;
+      if (d.id === selected || signal.includes(d.id) || kinds[d.t].range || (devices.length <= 5 && width >= 540))
+        captions.push({ caption, a, b });
       const line = el.querySelector('i');
       line.style.height = Math.hypot(fx - a, fy - b) + 'px';
       line.style.transform = 'rotate(' + Math.atan2(a - fx, fy - b) + 'rad)';
+    }
+    // Keep readouts out of the way of draggable pins, even after a camera move.
+    const labels = [];
+    for (const { caption, a, b } of captions) {
+      const size = caption.textContent.length * 6.6 + 16;
+      for (const [dx, dy] of [
+        [0, -33],
+        [a < width / 2 ? -1 : 1, 0],
+        [a < width / 2 ? 1 : -1, 0],
+        [0, 34],
+      ]) {
+        const cx = clamp(a + dx * (size / 2 + 23), size / 2 + 4, width - size / 2 - 4),
+          cy = b + dy;
+        if (
+          cy < 12 ||
+          cy > height - 12 ||
+          placed.some(([x, y]) => Math.abs(cy - y) < 31 && Math.abs(cx - x) < size / 2 + 21)
+        )
+          continue;
+        if (labels.some(([x, y, w]) => Math.abs(cy - y) < 23 && Math.abs(cx - x) < (size + w) / 2)) continue;
+        labels.push([cx, cy, size]);
+        caption.hidden = false;
+        caption.style.left = 21 + cx - a + 'px';
+        caption.style.top = 21 + cy - b + 'px';
+        break;
+      }
     }
     effects();
   }
@@ -143,12 +180,12 @@ export function home({ commit, add, handle, show }) {
   function effects() {
     let html = '';
     for (const d of devices) {
-      const [x, y] = projectPoint(...point(d.spot));
-      if (d.v && d.link && [4, 5, 6, 7, 15, 16, 17, 18].includes(d.t)) {
-        html += `<div class="fx fx${d.t}" style="left:${x}px;top:${y}px;width:${view.scale * 3}px"><i></i><i></i><i></i></div>`;
+      const [x, y] = projectPoint(...point(d.spot), scene?.height(d.spot) ?? 0);
+      if (d.link && active(d)) {
+        html += `<div class="fx fx${d.t}" data-effect="${d.id}" style="left:${x}px;top:${y}px;width:${view.scale * 3}px"><i></i><i></i><i></i></div>`;
       }
     }
-    if (signal.length > 1) {
+    if (signal.length > 1 && !root.classList.contains('clean')) {
       const participants = devices.filter((d) => signal.includes(d.id));
       const sources = participants.filter((d) => kinds[d.t].sensor),
         targets = participants.filter((d) => !kinds[d.t].sensor);
@@ -192,7 +229,7 @@ export function home({ commit, add, handle, show }) {
     markerLayer.innerHTML = devices
       .map((d) => {
         const label = esc(name(project, d) + ' · ' + rooms[roomOf(d.spot)] + ' · ' + describe(d));
-        return `<button id="pin${d.id}" class="pin ${!d.link ? 'pending' : active(d) ? 'on' : ''} ${signal.includes(d.id) ? 'sent' : ''}" aria-pressed="${selected === d.id}" data-pin="${d.id}" aria-label="${label}" title="${label}"><i></i>${picture(d.t, active(d))}</button>`;
+        return `<button id="pin${d.id}" class="pin ${!d.link ? 'pending' : active(d) ? 'on' : ''} ${signal.includes(d.id) ? 'sent' : ''}" aria-pressed="${selected === d.id}" data-pin="${d.id}" aria-label="${label}" title="${label}"><i></i>${picture(d.t, active(d))}<small>${d.link ? state(d) : 'Без зв’язку'}</small></button>`;
       })
       .join('');
     $('#shortcuts').innerHTML = rooms
@@ -262,7 +299,28 @@ export function home({ commit, add, handle, show }) {
     b.title = expanded ? 'Згорнути' : 'Розгорнути';
     b.setAttribute('aria-label', b.title);
   }
+  function viewButton(key, pressed, text, symbol) {
+    const b = $('[data-camera="' + key + '"]');
+    b.setAttribute('aria-pressed', pressed);
+    b.setAttribute('aria-label', text);
+    b.title = text;
+    b.innerHTML = icon(symbol);
+  }
+  function setPins(visible) {
+    root.classList.toggle('clean', !visible);
+    if (view) effects();
+    viewButton('pins', !visible, visible ? 'Приховати позначки' : 'Показати позначки', visible ? 'eye' : 'hidden');
+  }
   function camera(action) {
+    if (action === 'light') {
+      evening = !evening;
+      root.classList.toggle('evening', evening);
+      viewButton('light', evening, evening ? 'Денне освітлення' : 'Вечірнє освітлення', evening ? 'sun' : 'moon');
+      scene?.light(evening);
+      paintView();
+      return;
+    }
+    if (action === 'pins') return setPins(root.classList.contains('clean'));
     if (action === 'reset') focus(-1);
     else if (action === 'expand') expand();
     else {
@@ -300,6 +358,7 @@ export function home({ commit, add, handle, show }) {
     }
     switch (b.dataset.tool) {
       case 'move':
+        setPins(true);
         placing = { ...devices.find((d) => d.id === selected) };
         focus(-1);
         break;
@@ -454,7 +513,10 @@ export function home({ commit, add, handle, show }) {
       if (ids.length)
         timer = setTimeout(() => {
           signal = [];
-          if (!root.hidden) effects();
+          if (!root.hidden) {
+            markerLayer.querySelectorAll('.sent').forEach((el) => el.classList.remove('sent'));
+            paintView();
+          }
         }, 1550);
     },
     hide() {
@@ -472,10 +534,14 @@ export function home({ commit, add, handle, show }) {
       pan = [0, 0];
     },
     start(t) {
+      setPins(true);
       placing = { t };
       inspect();
     },
-    choose: select,
+    choose(id) {
+      setPins(true);
+      select(id);
+    },
     list() {
       show(
         'Пристрої в будинку',

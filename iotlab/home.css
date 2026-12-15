@@ -602,3 +602,190 @@
   position: absolute;
   inset: 0;
 }
+
+#home.evening #still {
+  background-image: url(evening.webp);
+}
+#scene {
+  background: radial-gradient(ellipse at center, #b6d8cc91, transparent 70%);
+}
+#home.evening #scene {
+  background: radial-gradient(ellipse at center, #334868 0%, #18223b 80%);
+  border-radius: 16px;
+  margin: 0;
+}
+#camera [data-camera='light'] {
+  color: var(--violet);
+  background: var(--lav);
+}
+#camera [aria-pressed='true'] {
+  color: #ffdc7b;
+  background: #344666;
+  border-color: #4e658c;
+}
+#home.clean #markers,
+#home:not([data-renderer='3d']) [data-camera='pins'] {
+  display: none;
+}
+.pin small {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-size: 11px;
+  line-height: 1.2;
+  padding: 4px 7px;
+  color: #37435b;
+  background: #fffffff5;
+  border-radius: 8px;
+  font-weight: 640;
+  box-shadow: 0 2px 8px #1625462e;
+}
+.pin.on small {
+  background: #006957;
+  color: #fff;
+}
+.pin.pending small {
+  background: #ffdd9e;
+  color: #653905;
+}
+#markers button.sent:before {
+  animation: highlight 1s ease-out 2;
+}
+@keyframes highlight {
+  from {
+    box-shadow: 0 0 0 2px #24e8ba;
+  }
+  to {
+    box-shadow: 0 0 0 19px #24e8ba00;
+  }
+}
+#home[data-renderer='3d'] :is(.fx7, .fx18) i {
+  display: none;
+}
+.fx4 {
+  background: radial-gradient(#fff9a99e, #ffbe534a 40%, transparent 69%);
+  width: auto;
+}
+.evening .fx4 {
+  background: radial-gradient(#ffdb6bd6, #ffae4c66 40%, transparent 69%);
+  mix-blend-mode: screen;
+}
+.fx15 i,
+.fx0 i,
+.fx14 i,
+.fx10 i {
+  display: block;
+  position: absolute;
+  left: 40%;
+  top: 36%;
+  width: 20%;
+  height: 20%;
+  border-radius: 50%;
+  border: 2px solid #d7fff7;
+  animation: ripple 1.95s ease-out infinite;
+}
+.fx14 i {
+  border-color: #ffb8e8;
+}
+.fx0 i {
+  border-color: #32ecae;
+}
+.fx0,
+.fx14 {
+  clip-path: polygon(0 15%, 50% 40%, 100% 15%, 100% 80%, 50% 53%, 0 80%);
+}
+@keyframes ripple {
+  0% {
+    scale: 0.75;
+  }
+  to {
+    opacity: 0;
+    scale: 3.8;
+  }
+}
+.fx15 i {
+  height: 34%;
+  width: 10%;
+  top: 14%;
+  left: 34%;
+  border: none;
+  border-left: 3px solid #ff8e3d;
+  animation: heat 1.45s ease-out infinite;
+}
+.fx15 i:nth-child(2) {
+  left: 45%;
+  animation-delay: -0.5s;
+}
+.fx15 i:nth-child(3) {
+  left: 57%;
+  animation-delay: -1s;
+}
+@keyframes heat {
+  0% {
+    opacity: 0;
+    translate: 0 50%;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -58%;
+  }
+}
+.fx11 {
+  background: radial-gradient(ellipse at 50% 61%, #54ccffba 8%, transparent 40%);
+}
+.fx10 i {
+  border-color: #65dcff;
+}
+.fx17 {
+  --glow: #37ffb998;
+}
+#effects .fx i:nth-child(2) {
+  animation-delay: -0.49s;
+}
+#effects .fx i:nth-child(3) {
+  animation-delay: -0.94s;
+}
+@container (max-width:410px) {
+  #camera {
+    gap: 2px;
+    left: 4px;
+    right: 4px;
+  }
+  #camera button {
+    width: 40px;
+    min-width: 38px;
+  }
+  #camera select {
+    max-width: 102px;
+    font-size: 12px;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .pin small {
+    font-size: 10px;
+  }
+}
+@container (max-width:358px) {
+  #camera [data-camera='pins'] {
+    position: absolute;
+    right: 0;
+    top: 48px;
+  }
+  #camera select {
+    max-width: 90px;
+  }
+  #camera button {
+    width: 38px;
+    min-width: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #markers button.sent:before,
+  #effects * {
+    animation: none !important;
+  }
+}

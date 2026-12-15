@@ -1,86 +1,19 @@
+import { kit } from './geometry.js';
+import { appliance } from './equipment.js';
+import { finishes } from './finishes.js';
+import { furnish } from './interiors.js';
 import * as T from '../networklab/three.module.min.js';
 import { point, center, roomOf } from './rooms.js';
 import { profile, pixelRatio } from '../networklab/quality.js';
 
-// Combine painted primitives into a single vertex-coloured mesh per moving part.
-function kit() {
-  const positions = [],
-    normals = [],
-    colors = [],
-    indices = [];
-  const vector = new T.Vector3(),
-    normal = new T.Vector3(),
-    rotation = new T.Euler();
-  function put(g, x, y, z, color, ry = 0, rz = 0, rx = 0) {
-    const c = new T.Color(color),
-      start = positions.length / 3;
-    const { position: p, normal: n } = g.attributes;
-    rotation.set(rx, ry, rz, 'YXZ');
-    for (let i = 0; i < p.count; i++) {
-      vector.fromBufferAttribute(p, i).applyEuler(rotation);
-      normal.fromBufferAttribute(n, i).applyEuler(rotation);
-      positions.push(vector.x + x, vector.y + y, vector.z + z);
-      normals.push(normal.x, normal.y, normal.z);
-      colors.push(c.r, c.g, c.b);
-    }
-    for (const i of g.index.array) indices.push(start + i);
-    g.dispose();
-  }
-  function box(x, y, z, w, h, d, color, r = 0, ry = 0, rz = 0) {
-    r = Math.min(r, w * 0.49, h * 0.49, d * 0.49);
-    const k = r ? 4 : 1,
-      g = new T.BoxGeometry(w, h, d, k, k, k);
-    if (r) {
-      const { position: p, normal: n } = g.attributes;
-      const bound = new T.Vector3(w / 2 - r, h / 2 - r, d / 2 - r),
-        low = bound.clone().negate();
-      for (let i = 0; i < p.count; i++) {
-        vector.fromBufferAttribute(p, i);
-        normal.copy(vector);
-        // Make the two outside vertex bands form a small bevel.
-        const edge = (v, size) =>
-          Math.sign(v) * (Math.abs(v) > size * 0.4 ? size / 2 : v === 0 ? 0 : size / 2 - r);
-        vector.set(edge(vector.x, w), edge(vector.y, h), edge(vector.z, d));
-        normal.copy(vector);
-        vector.clamp(low, bound);
-        normal.sub(vector).normalize();
-        if (normal.lengthSq() === 0) normal.fromBufferAttribute(n, i);
-        vector.addScaledVector(normal, r);
-        p.setXYZ(i, vector.x, vector.y, vector.z);
-        n.setXYZ(i, normal.x, normal.y, normal.z);
-      }
-    }
-    put(g, x, y, z, color, ry, rz);
-  }
-  function ball(x, y, z, w, h, d, c, tilt = 0) {
-    put(new T.SphereGeometry(1, 12, 8).scale(w, h, d), x, y, z, c, 0, tilt);
-  }
-  function cyl(x, y, z, r, h, c, base = r, rx = 0, rz = 0) {
-    put(new T.CylinderGeometry(r, base, h, 20), x, y, z, c, 0, rz, rx);
-  }
-  function mesh() {
-    const g = new T.BufferGeometry();
-    for (const [key, data] of [
-      ['position', positions],
-      ['normal', normals],
-      ['color', colors],
-    ])
-      g.setAttribute(key, new T.Float32BufferAttribute(data, 3));
-    g.setIndex(indices);
-    const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true }));
-    m.castShadow = m.receiveShadow = true;
-    return m;
-  }
-  return { box, ball, cyl, mesh };
-}
 const white = 0xfffcf2,
   ink = 0x243653,
   oak = 0xd18b55,
   wood = 0x9e593b,
   gold = 0xffb530,
   sage = 0x45b49e;
-function build() {
-  const { box, ball, cyl, mesh } = kit();
+function build(finish) {
+  const { box, ball, cyl, mesh } = kit(finish.block);
   const heights = Array(96).fill(0.02);
   // Surfaces for the miniature smart devices.
   function surface(x, z, w, d, h) {
@@ -129,7 +62,7 @@ function build() {
   box(0, -0.42, 0, 12.65, 0.62, 9.65, 0x799b9c, 0.24);
   box(0, -0.22, 0, 12.72, 0.44, 9.72, 0xf9faf3, 0.19);
   for (const [i, palette] of [
-    [0, [0xf3c997, 0xf6cfa4, 0xefc195]],
+    [0, [0xe6b680, 0xecc28d, 0xe3b07c]],
     [2, [0xedc899, 0xf5d3ab, 0xf6c899]],
   ]) {
     const z = center(i)[1];
@@ -145,7 +78,7 @@ function build() {
   for (let a = 0; a < 8; a++)
     for (let b = 0; b < 6; b++) {
       box(0.375 + 0.75 * a, 0, -4.125 + 0.75 * b, 0.735, 0.05, 0.735, (a + b) % 2 ? 0xfaf1db : 0xc1e5d8);
-      box(0.375 + 0.75 * a, 0, 0.375 + 0.75 * b, 0.735, 0.05, 0.735, (a + b) % 2 ? 0x9bd584 : 0x9bd183);
+      box(0.375 + 0.75 * a, 0, 0.375 + 0.75 * b, 0.735, 0.05, 0.735, (a + b) % 2 ? 0x86bb79 : 0x91c581);
     }
   // Cutaway walls, door thresholds and skirting.
   for (const [x, tint] of [
@@ -294,77 +227,15 @@ function build() {
       surface(x, z, 1.7, 1, 1.18);
     }
   }
-  return { shell: mesh(), heights };
+  furnish({ box, ball, cyl, surface, plant });
+  const shell = mesh();
+  finish.apply(shell.material);
+  return { shell, heights };
 }
 
-// Only move parts that actually change. Idle scenes do not run a render loop.
-function appliance(d, height) {
-  const { box, cyl, ball, mesh } = kit(),
-    on = d.link && d.v;
-  let moving;
-  if (d.t === 4) {
-    cyl(0, 0.08, 0, 0.32, 0.14, ink);
-    cyl(0, 0.79, 0, 0.052, 1.48, oak);
-    cyl(0, 1.49, 0, 0.25, 0.55, on ? 0xffc637 : 0xe7e1d7, 0.48);
-    ball(0, 1.23, 0, 0.18, 0.18, 0.18, on ? 0xffffb4 : white);
-  } else if (d.t === 5) {
-    cyl(0, 0.08, 0, 0.35, 0.15, ink);
-    cyl(0, 0.55, 0, 0.08, 0.96, ink);
-    cyl(0, 1.12, 0, 0.52, 0.194, 0x338ccd, undefined, Math.PI / 2);
-    cyl(0, 1.12, 0.103, 0.46, 0.026, 0xc2f6ff, undefined, Math.PI / 2);
-    const rotor = kit();
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 2;
-      rotor.ball(Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0.14, 0.2, 0.093, 0.053, 0x307fce, a);
-    }
-    rotor.ball(0, 0, 0.19, 0.12, 0.12, 0.1, white);
-    moving = rotor.mesh();
-    moving.position.y = 1.12;
-  } else if (d.t === 6) {
-    cyl(0, 0.12, 0, 0.39, 0.21, ink);
-    ball(0, 0.32, 0, 0.31, 0.38, 0.31, on ? 0xff3737 : 0xc69799);
-  } else if (d.t === 7) {
-    cyl(0, 0.36, 0, 0.095, 0.73, sage);
-    cyl(0, 0.75, 0, 0.28, 0.17, ink);
-    cyl(0, 0.87, 0, 0.19, 0.13, 0x79dabc);
-  } else if (d.t === 15) {
-    box(0, 0.51, 0, 0.98, 0.92, 0.32, white, 0.09);
-    for (let i = 0; i < 5; i++) box(-0.35 + i * 0.175, 0.55, 0.17, 0.1, 0.65, 0.05, on ? 0xff7531 : ink, 0.02);
-  } else if (d.t === 16) {
-    box(0, 0.82, 0, 1.26, 1.59, 0.13, white, 0.06);
-    box(0, 0.82, 0.07, 1.13, 1.48, 0.05, 0x73cffa);
-    for (let j = 0; j < 10; j++)
-      box(
-        (j < 5 ? -1 : 1) * (0.57 - (j % 5) * (on ? 0.038 : 0.13)),
-        0.82,
-        0.16,
-        0.15,
-        1.53,
-        0.16,
-        j % 2 ? 0xab92e4 : 0x8769ca,
-        0.05,
-      );
-  } else if (d.t === 17) {
-    box(0, 0.34, 0, 0.63, 0.66, 0.37, white, 0.08);
-    cyl(0, 0.32, 0.2, 0.226, 0.04, on ? sage : ink, undefined, Math.PI / 2);
-    for (let i of [-1, 1]) cyl(i * 0.087, 0.32, 0.23, 0.04, 0.05, white, undefined, Math.PI / 2);
-  } else if (d.t === 18) {
-    cyl(0, 0.4, 0, 0.29, 0.78, white, 0.38);
-    cyl(0, 0.8, 0, 0.23, 0.06, on ? 0x5fc7f7 : ink);
-  } else {
-    box(0, 0.29, 0, 0.63, 0.56, 0.4, white, 0.12);
-    cyl(0, 0.32, 0.2, 0.19, 0.08, ink, undefined, Math.PI / 2);
-    ball(0, 0.32, 0.25, 0.11, 0.11, 0.064, on ? 0x12dca8 : 0x69b5fe);
-  }
-  const model = mesh();
-  if (moving) model.add(moving);
-  const [x, z] = point(d.spot);
-  model.position.set(x, height, z);
-  if (height > 0.25) model.scale.setScalar(0.75);
-  return { model, rotor: on ? moving : null };
-}
 function dispose(node) {
   node.traverse((o) => {
+    if (o.isInstancedMesh) o.dispose();
     o.geometry?.dispose();
     o.material?.dispose();
   });
@@ -378,7 +249,7 @@ export function diorama(canvas, onLost) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 120);
   const sun = new T.DirectionalLight(0xfff0d5, 2.14);
-  sun.position.set(-4, 10, 6);
+  sun.position.set(-5, 9, 3.4);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera, { left: -9, right: 9, bottom: -9, top: 9, near: 0.1, far: 32 });
   sun.shadow.camera.updateProjectionMatrix();
@@ -393,12 +264,16 @@ export function diorama(canvas, onLost) {
   const sky = new T.HemisphereLight(0xf6fbff, 0xffe5f5, 1.86);
   const fill = new T.DirectionalLight(0xddeaff, 0.64);
   fill.position.set(4, 5, -4);
-  const { shell, heights } = build();
+  const finish = finishes(eco);
+  const { shell, heights } = build(finish);
   scene.add(shell, sun, sky, fill);
   const group = new T.Group();
   scene.add(group);
   const motion = matchMedia('(prefers-reduced-motion:reduce)');
-  let rotors = [],
+  const instances = new Map();
+  const lights = new T.Group();
+  scene.add(lights);
+  let animation = [],
     frame = 0,
     last = 0,
     visible = true,
@@ -409,33 +284,66 @@ export function diorama(canvas, onLost) {
   }
   function animate(time) {
     frame = 0;
-    if (!visible || document.hidden || motion.matches || !rotors.length || disposed) return;
+    if (!visible || document.hidden || !animation.length || disposed) return;
     if (time - last >= (eco ? 60 : 33)) {
-      for (const rotor of rotors) rotor.rotation.z = time * 0.006;
+      animation = animation.filter((item) => {
+        if (item.tick(motion.matches ? time + 1000 : time) === true) {
+          item.tick = null;
+          renderer.shadowMap.needsUpdate = true;
+          return false;
+        }
+        return true;
+      });
       paint();
       last = time;
     }
-    frame = requestAnimationFrame(animate);
+    if (!motion.matches && animation.length) frame = requestAnimationFrame(animate);
   }
   function wake() {
-    if (!frame && rotors.length && visible) frame = requestAnimationFrame(animate);
+    if (!frame && animation.length && visible) frame = requestAnimationFrame(animate);
   }
   document.addEventListener('visibilitychange', wake);
   motion.addEventListener('change', wake);
   canvas.addEventListener('webglcontextlost', onLost);
   return {
     update(devices) {
-      const key = devices.map((d) => [d.spot, d.t, d.v, d.link].join(':')).join('/');
+      const key = devices.map((d) => [d.id, d.spot, d.t, d.v, d.link].join(':')).join('/');
       if (key === signature) return;
       signature = key;
-      dispose(group);
-      group.clear();
-      rotors = [];
+      for (const [id, item] of instances) {
+        if (
+          devices.some(
+            (d) =>
+              d.id === id &&
+              d.t === item.d.t &&
+              d.spot === item.d.spot &&
+              d.v === item.d.v &&
+              d.link === item.d.link,
+          )
+        )
+          continue;
+        group.remove(item.model);
+        dispose(item.model);
+        if (!devices.some((d) => d.id === id)) instances.delete(id);
+      }
+      lights.clear();
+      animation = [];
       const glow = new Map();
       for (const d of devices) {
-        const { model, rotor } = appliance(d, heights[d.spot]);
-        group.add(model);
-        if (rotor) rotors.push(rotor);
+        let item = instances.get(d.id);
+        if (!item?.model.parent) {
+          item = {
+            d,
+            ...appliance(
+              d,
+              Math.max(heights[d.spot], roomOf(d.spot) === 3 ? 0.106 : 0.034),
+              motion.matches ? null : item?.d,
+            ),
+          };
+          instances.set(d.id, item);
+          group.add(item.model);
+        }
+        if (item.tick) animation.push(item);
         if (d.link && d.v && [4, 6, 15].includes(d.t)) {
           const r = roomOf(d.spot);
           if (!glow.has(r) || d.t === 4) glow.set(r, d);
@@ -444,16 +352,28 @@ export function diorama(canvas, onLost) {
       for (const d of glow.values()) {
         const [x, z] = point(d.spot);
         const light = new T.PointLight(
-          d.t === 4 ? 0xffc354 : d.t === 6 ? 0xff3737 : 0xff6932,
-          d.t === 4 ? 14 : 7,
+          d.t === 4 ? 0xffbd59 : d.t === 6 ? 0xff3737 : 0xff6932,
+          d.t === 4 ? 8.5 : 4,
           4.4,
           1.7,
         );
         light.position.set(x, 1.7 + heights[d.spot], z);
-        group.add(light);
+        lights.add(light);
       }
       renderer.shadowMap.needsUpdate = true;
       wake();
+    },
+    height(spot) {
+      return heights[spot];
+    },
+    light(night) {
+      finish.evening.value = +night;
+      sky.color.set(night ? 0xb3caff : 0xfff8eb);
+      sky.groundColor.set(night ? 0xb2a0f7 : 0xf0edff);
+      sky.intensity = night ? 0.83 : 1.52;
+      sun.color.set(night ? 0x9aa9ff : 0xffe4c2);
+      sun.intensity = night ? 0.56 : 1.84;
+      fill.intensity = night ? 0.26 : 0.64;
     },
     view(v) {
       const { width, height, angle, elevation, scale, target } = v;
@@ -488,6 +408,7 @@ export function diorama(canvas, onLost) {
       motion.removeEventListener('change', wake);
       canvas.removeEventListener('webglcontextlost', onLost);
       dispose(scene);
+      finish.dispose();
       sun.shadow.dispose();
       renderer.dispose();
     },
